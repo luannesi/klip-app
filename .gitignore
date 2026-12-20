@@ -5,6 +5,7 @@ segredo.txt
 # Artefatos de compilação
 obj/
 out/
+gen/
 entrega/
 *.idsig
 *.apk

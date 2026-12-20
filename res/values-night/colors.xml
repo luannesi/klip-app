@@ -1,0 +1,10 @@
+<resources>
+  <color name="fundo">#0F1114</color>
+  <color name="superficie">#1A1D21</color>
+  <color name="texto">#E8EAED</color>
+  <color name="texto2">#9AA3AC</color>
+  <color name="acento">#7AA7FF</color>
+  <color name="sobre_acento">#0F1114</color>
+  <color name="linha">#2A2F35</color>
+  <color name="aviso">#F28B82</color>
+</resources>
