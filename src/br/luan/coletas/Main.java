@@ -239,22 +239,22 @@ public class Main extends Activity {
   private boolean deslizar(MotionEvent e) {
     switch (e.getActionMasked()) {
       case MotionEvent.ACTION_DOWN: {
-        x0 = e.getX(); y0 = e.getY(); deslizando = false; puxando = false;
+        x0 = e.getRawX(); y0 = e.getRawY(); deslizando = false; puxando = false;
         noTopo = lista.getFirstVisiblePosition() == 0 && (lista.getChildCount() == 0 || lista.getChildAt(0).getTop() >= 0);
-        int p = lista.pointToPosition((int) x0, (int) y0);
+        int p = lista.pointToPosition((int) e.getX(), (int) e.getY());
         posToque = p >= 0 && p < linhas.size() && linhas.get(p) instanceof Db.Item && sel.isEmpty() ? p : -1;
         return false;
       }
       case MotionEvent.ACTION_MOVE: {
-        float dx = e.getX() - x0, dy = e.getY() - y0;
+        float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
         if (!puxando && !deslizando && noTopo && dy > dp(14) && dy > Math.abs(dx) * 1.5f) {
           puxando = true; lista.requestDisallowInterceptTouchEvent(true);
           MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); lista.onTouchEvent(c); c.recycle();
         }
         if (puxando) {
-          float f = dy * 0.5f;
+          float f = dy * 0.5f; // dy em coordenadas da tela: a lista desce junto com o dedo e não pode entrar na conta
           alturaDica((int) Math.min(f, dp(72)));
-          dica.setText(f >= dp(56) ? "Solte para sincronizar" : "Puxe para sincronizar");
+          dica.setText(f >= dp(44) ? "Solte para sincronizar" : "Puxe para sincronizar");
           return true;
         }
         if (posToque < 0) return false;
@@ -271,7 +271,7 @@ public class Main extends Activity {
       case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL: {
         if (puxando) {
           puxando = false;
-          if (e.getActionMasked() == MotionEvent.ACTION_UP && (e.getY() - y0) * 0.5f >= dp(56)) sincronizarManual(); else recolherDica();
+          if (e.getActionMasked() == MotionEvent.ACTION_UP && (e.getRawY() - y0) * 0.5f >= dp(44)) sincronizarManual(); else recolherDica();
           return true;
         }
         if (!deslizando) return false;
@@ -280,7 +280,7 @@ public class Main extends Activity {
         final View f = linhaVisivel(pos);
         if (f == null || pos < 0 || pos >= linhas.size() || !(linhas.get(pos) instanceof Db.Item)) return true;
         final Db.Item it = (Db.Item) linhas.get(pos);
-        if (e.getActionMasked() == MotionEvent.ACTION_UP && e.getX() - x0 < -f.getWidth() * 0.35f) {
+        if (e.getActionMasked() == MotionEvent.ACTION_UP && e.getRawX() - x0 < -f.getWidth() * 0.35f) {
           f.animate().translationX(-f.getWidth()).alpha(0).setDuration(140).withEndAction(new Runnable() { public void run() { excluir(it); } });
         } else f.animate().translationX(0).alpha(1).setDuration(140);
         return true;

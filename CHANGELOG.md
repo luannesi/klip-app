@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do app: `versionName` no `AndroidManifest.xml`.
 
+## [2.3.1] - 2026-12-20
+
+### Corrigido
+- Puxar para baixo não sincronizava: a distância era medida na coordenada da lista, que descia junto com o dedo. Agora usa a coordenada da tela (vale também para o deslize lateral). Limite de soltar reduzido.
+
 ## [2.3] - 2026-12-20
 
 ### Adicionado
