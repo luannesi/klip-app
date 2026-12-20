@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do app: `versionName` no `AndroidManifest.xml`.
 
+## [2.2] - 2026-12-20
+
+### Adicionado
+- Miniatura quadrada dos prints nos cards da lista.
+- Seleção múltipla: toque longo seleciona; "Todos", "Excluir" e "Cancelar" na barra de seleção. Os itens vão para a lixeira com "Desfazer".
+- Arrastar um card para a esquerda exclui (com "Desfazer"); desativado durante a seleção.
+
+### Alterado
+- Novo ícone do app em linha, preto e grafite (adaptativo, com versão monocromática para ícones temáticos).
+- Ícone do bloco "Coletar" nas configurações rápidas redesenhado em linha.
+- Widget de nota de voz quadrado, grafite, com microfone em linha.
+
 ## [2.1] - 2026-12-20
 
 ### Adicionado
