@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/raiz" android:layout_width="match_parent" android:layout_height="match_parent"
-  android:gravity="center" android:background="@drawable/fundo_widget" android:padding="10dp">
+  android:gravity="center" android:background="@drawable/fundo_widget" android:padding="12dp">
   <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/mic" android:scaleType="fitCenter" android:contentDescription="Nota de voz"/>
 </LinearLayout>
