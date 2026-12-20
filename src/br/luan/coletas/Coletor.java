@@ -75,7 +75,13 @@ public class Coletor extends AccessibilityService implements SensorEventListener
         if (url != null && n.isVisibleToUser()) { salvar(Url.plataforma(url), url, null); return; }
       }
     }
+    if (bloqueado(pacote)) { aviso("Print bloqueado neste app"); return; }
     print(nomeDoApp(pacote));
+  }
+  private boolean bloqueado(String pacote) {
+    SharedPreferences p = getSharedPreferences("cfg", 0);
+    if (p.getBoolean("bloq_cfg", false)) return p.getStringSet("bloq", new HashSet<String>()).contains(pacote);
+    return Bloqueio.heuristica(pacote, nomeDoApp(pacote));
   }
   private String nomeDoApp(String p) {
     try { PackageManager m = getPackageManager(); return m.getApplicationLabel(m.getApplicationInfo(p, 0)).toString(); }
