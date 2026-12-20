@@ -6,7 +6,9 @@ App Android (Java nativo, sem bibliotecas externas) que coleta URLs, prints, tex
 - Agitar o celular ou tocar no botão dos Ajustes Rápidos: salva a URL do navegador ou, sem URL, um print (Acessibilidade).
 - Compartilhar / "Salvar no Coletas" no menu de seleção: links, imagens e textos.
 - Widget "Nota de voz": transcreve a fala (pt-BR) e salva o texto.
-- Lista por data e plataforma; envio automático ao repositório de coletas.
+- Lista por data com busca, filtros por plataforma e período, e notas; tema claro e escuro.
+- Envio automático ao repositório de coletas, com reenvio quando a rede voltar.
+- Privacidade: apps sem print, bloqueio opcional com a tela de bloqueio do Android.
 
 ## Compilar
 Requer JDK 8+, `aapt`, `zipalign`, `apksigner`, `dalvik-exchange` e `android.jar` (API 23).

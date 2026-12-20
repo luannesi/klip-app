@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do app: `versionName` no `AndroidManifest.xml`.
 
+## [2.0] - 2026-12-20
+### Adicionado
+- Reenvio automático das coletas pendentes quando houver rede (JobScheduler, com espera crescente) e botão **Enviar agora**.
+- Lista de apps sem print: bancos, carteiras e gerenciadores de senha vêm bloqueados por padrão; a lista é editável em Ajustes.
+- Bloqueio opcional do app com a tela de bloqueio do Android (PIN, padrão ou biometria); a tela fica oculta nos recentes.
+- Busca por texto e filtros por plataforma e período (hoje, 7 e 30 dias).
+- Nota em cada coleta; editar uma nota já enviada atualiza o arquivo no repositório.
+- Botão **Testar conexão** em Ajustes.
+### Alterado
+- Interface redesenhada: minimalista, com tema claro e escuro seguindo o sistema.
+- Erros permanentes (token, permissão, repositório público) não são reenviados sozinhos; só os de rede.
+
 ## [1.5] - 2026-12-19
 ### Alterado
 - Widget "Nota de voz" com tamanho mínimo 1x1 e ícone que escala com o widget.
