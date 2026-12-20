@@ -28,7 +28,12 @@ public class Main extends Activity {
   private final List<Object> linhas = new ArrayList<Object>();
   private String plataforma, termo = "";
   private int periodo;
-  private LinearLayout barra;
+  private LinearLayout barra, selBarra;
+  private final Set<String> sel = new HashSet<String>();
+  private TextView selTxt;
+  private float x0, y0; private int posToque = -1; private boolean deslizando;
+  private final android.util.LruCache<String, Bitmap> miniaturas = new android.util.LruCache<String, Bitmap>(60);
+  private final java.util.concurrent.ExecutorService fundo = java.util.concurrent.Executors.newSingleThreadExecutor();
   private TextView desfazerTxt, desfazerAcao;
   private final Handler mao = new Handler(Looper.getMainLooper());
   private final Runnable esconder = new Runnable() { public void run() { if (barra != null) barra.setVisibility(View.GONE); } };
@@ -92,6 +97,13 @@ public class Main extends Activity {
     chips = new LinearLayout(this); rolagem.addView(chips);
     LinearLayout.LayoutParams lpc = new LinearLayout.LayoutParams(-1, -2); lpc.topMargin = dp(10); lpc.bottomMargin = dp(4); raiz.addView(rolagem, lpc);
 
+    selBarra = new LinearLayout(this); selBarra.setGravity(Gravity.CENTER_VERTICAL); selBarra.setVisibility(View.GONE);
+    selBarra.setPadding(dp(14), dp(2), dp(6), dp(2)); selBarra.setBackground(forma(cor(R.color.superficie), 14, cor(R.color.acento)));
+    selTxt = texto("", 14, cor(R.color.texto)); selBarra.addView(selTxt, new LinearLayout.LayoutParams(0, -2, 1));
+    selBarra.addView(acao("Todos", new Runnable() { public void run() { for (Object o : linhas) if (o instanceof Db.Item) sel.add(((Db.Item) o).id); selecao(); } }));
+    selBarra.addView(acao("Excluir", new Runnable() { public void run() { excluirSelecionados(); } }));
+    selBarra.addView(acao("Cancelar", new Runnable() { public void run() { sel.clear(); selecao(); } }));
+    LinearLayout.LayoutParams lps = new LinearLayout.LayoutParams(-1, -2); lps.topMargin = dp(6); raiz.addView(selBarra, lps);
     vazio = texto("", 15, cor(R.color.texto2)); vazio.setGravity(Gravity.CENTER); vazio.setPadding(0, dp(48), 0, 0); raiz.addView(vazio);
     lista = new ListView(this); lista.setDivider(null); lista.setDividerHeight(0); lista.setSelector(new ColorDrawable(Color.TRANSPARENT));
     lista.setVerticalScrollBarEnabled(false);
@@ -110,7 +122,17 @@ public class Main extends Activity {
     };
     lista.setAdapter(adaptador);
     lista.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-      public void onItemClick(AdapterView<?> a, View v, int i, long id) { Object o = linhas.get(i); if (o instanceof Db.Item) opcoes((Db.Item) o); } });
+      public void onItemClick(AdapterView<?> a, View v, int i, long id) {
+        Object o = linhas.get(i); if (!(o instanceof Db.Item)) return;
+        Db.Item it = (Db.Item) o;
+        if (sel.isEmpty()) opcoes(it);
+        else { if (!sel.remove(it.id)) sel.add(it.id); selecao(); } } });
+    lista.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
+      public boolean onItemLongClick(AdapterView<?> a, View v, int i, long id) {
+        Object o = linhas.get(i); if (!(o instanceof Db.Item)) return false;
+        sel.add(((Db.Item) o).id); selecao(); return true; } });
+    lista.setOnTouchListener(new View.OnTouchListener() {
+      public boolean onTouch(View v, MotionEvent e) { return deslizar(e); } });
     raiz.addView(lista, new LinearLayout.LayoutParams(-1, 0, 1));
     barra = new LinearLayout(this); barra.setGravity(Gravity.CENTER_VERTICAL); barra.setPadding(dp(16), dp(4), dp(8), dp(4));
     barra.setBackground(forma(cor(R.color.superficie), 14, cor(R.color.linha))); barra.setVisibility(View.GONE);
@@ -179,7 +201,78 @@ public class Main extends Activity {
     boolean filtrando = plataforma != null || periodo > 0 || termo.length() > 0;
     vazio.setText(filtrando ? "Nada encontrado com esses filtros." : "Nenhuma coleta ainda.\nAgite o celular ou compartilhe um link.");
     vazio.setVisibility(itens.isEmpty() ? View.VISIBLE : View.GONE); lista.setVisibility(itens.isEmpty() ? View.GONE : View.VISIBLE);
-    montarChips(); montarStatus();
+    Set<String> ids = new HashSet<String>(); for (Db.Item i : itens) ids.add(i.id);
+    sel.retainAll(ids);
+    atualizarSelecao(); montarChips(); montarStatus();
+  }
+  private void atualizarSelecao() {
+    selBarra.setVisibility(sel.isEmpty() ? View.GONE : View.VISIBLE);
+    selTxt.setText(sel.size() == 1 ? "1 selecionada" : sel.size() + " selecionadas");
+  }
+  private void selecao() { atualizarSelecao(); adaptador.notifyDataSetChanged(); }
+  @Override public void onBackPressed() { if (!sel.isEmpty()) { sel.clear(); selecao(); } else super.onBackPressed(); }
+
+  // Arrastar a linha para a esquerda exclui (com "Desfazer"). Só funciona fora do modo de seleção.
+  private View linhaVisivel(int pos) { return lista.getChildAt(pos - lista.getFirstVisiblePosition()); }
+  private boolean deslizar(MotionEvent e) {
+    switch (e.getActionMasked()) {
+      case MotionEvent.ACTION_DOWN: {
+        x0 = e.getX(); y0 = e.getY(); deslizando = false;
+        int p = lista.pointToPosition((int) x0, (int) y0);
+        posToque = p >= 0 && p < linhas.size() && linhas.get(p) instanceof Db.Item && sel.isEmpty() ? p : -1;
+        return false;
+      }
+      case MotionEvent.ACTION_MOVE: {
+        if (posToque < 0) return false;
+        float dx = e.getX() - x0, dy = e.getY() - y0;
+        if (!deslizando) {
+          if (dx < -dp(16) && Math.abs(dx) > Math.abs(dy) * 1.5f) {
+            deslizando = true; lista.requestDisallowInterceptTouchEvent(true);
+            MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); lista.onTouchEvent(c); c.recycle();
+          } else return false;
+        }
+        View f = linhaVisivel(posToque);
+        if (f != null) { float t = Math.min(0, dx); f.setTranslationX(t); f.setAlpha(Math.max(0.25f, 1 + t / Math.max(1, f.getWidth()))); }
+        return true;
+      }
+      case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL: {
+        if (!deslizando) return false;
+        deslizando = false;
+        final int pos = posToque; posToque = -1;
+        final View f = linhaVisivel(pos);
+        if (f == null || pos < 0 || pos >= linhas.size() || !(linhas.get(pos) instanceof Db.Item)) return true;
+        final Db.Item it = (Db.Item) linhas.get(pos);
+        if (e.getActionMasked() == MotionEvent.ACTION_UP && e.getX() - x0 < -f.getWidth() * 0.35f) {
+          f.animate().translationX(-f.getWidth()).alpha(0).setDuration(140).withEndAction(new Runnable() { public void run() { excluir(it); } });
+        } else f.animate().translationX(0).alpha(1).setDuration(140);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private void miniatura(final ImageView v, final String caminho) {
+    Bitmap b = miniaturas.get(caminho);
+    if (b != null) { v.setImageBitmap(b); return; }
+    fundo.execute(new Runnable() { public void run() {
+      final Bitmap m = criarMiniatura(caminho);
+      if (m == null) return;
+      miniaturas.put(caminho, m);
+      runOnUiThread(new Runnable() { public void run() { v.setImageBitmap(m); } });
+    } });
+  }
+  private Bitmap criarMiniatura(String caminho) {
+    try {
+      BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true; BitmapFactory.decodeFile(caminho, o);
+      if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+      int amostra = 1, menor = Math.min(o.outWidth, o.outHeight);
+      while (menor / (amostra * 2) >= 160) amostra *= 2;
+      o.inJustDecodeBounds = false; o.inSampleSize = amostra;
+      Bitmap g = BitmapFactory.decodeFile(caminho, o); if (g == null) return null;
+      int l = Math.min(g.getWidth(), g.getHeight());
+      Bitmap q = Bitmap.createBitmap(g, (g.getWidth() - l) / 2, (g.getHeight() - l) / 2, l, l);
+      return Bitmap.createScaledBitmap(q, 160, 160, true);
+    } catch (Throwable t) { return null; }
   }
 
   private void montarStatus() {
@@ -223,21 +316,37 @@ public class Main extends Activity {
     if (i.imagem != null) return "Print de tela";
     return t == null ? "" : t;
   }
-  private View item(Db.Item i) {
+  private View item(final Db.Item i) {
     LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setPadding(0, dp(10), 0, 0);
+    boolean marcado = sel.contains(i.id);
+    if (marcado) c.setBackgroundColor(cor(R.color.superficie));
+    LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
     LinearLayout l1 = new LinearLayout(this);
     String hora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(i.ts));
-    TextView meta = texto(hora + "  ·  " + i.plataforma, 13, cor(R.color.texto2));
+    String pre = sel.isEmpty() ? "" : (marcado ? "\u2611  " : "\u2610  ");
+    TextView meta = texto(pre + hora + "  ·  " + i.plataforma, 13, marcado ? cor(R.color.acento) : cor(R.color.texto2));
     l1.addView(meta, new LinearLayout.LayoutParams(0, -2, 1));
     if (!i.enviado) l1.addView(texto("pendente", 12, cor(R.color.aviso)));
-    c.addView(l1);
+    col.addView(l1);
     boolean tt = i.url != null && i.titulo != null && i.titulo.length() > 0;
     TextView corpo = texto(tt ? i.titulo : resumo(i), 16, cor(R.color.texto)); corpo.setMaxLines(3); corpo.setEllipsize(TextUtils.TruncateAt.END); corpo.setPadding(0, dp(2), 0, 0);
-    c.addView(corpo);
-    if (tt) { TextView u = texto(i.url, 13, cor(R.color.texto2)); u.setSingleLine(true); u.setEllipsize(TextUtils.TruncateAt.END); u.setPadding(0, dp(2), 0, 0); c.addView(u); }
+    col.addView(corpo);
+    if (tt) { TextView u = texto(i.url, 13, cor(R.color.texto2)); u.setSingleLine(true); u.setEllipsize(TextUtils.TruncateAt.END); u.setPadding(0, dp(2), 0, 0); col.addView(u); }
     if (i.nota != null && i.nota.trim().length() > 0) {
-      TextView n = texto(i.nota.trim(), 13, cor(R.color.acento)); n.setMaxLines(2); n.setEllipsize(TextUtils.TruncateAt.END); n.setPadding(0, dp(4), 0, 0); c.addView(n);
+      TextView n = texto(i.nota.trim(), 13, cor(R.color.acento)); n.setMaxLines(2); n.setEllipsize(TextUtils.TruncateAt.END); n.setPadding(0, dp(4), 0, 0); col.addView(n);
     }
+    LinearLayout linhaConteudo = new LinearLayout(this);
+    linhaConteudo.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+    if (i.imagem != null) {
+      ImageView m = new ImageView(this); m.setScaleType(ImageView.ScaleType.CENTER_CROP);
+      m.setBackground(forma(cor(R.color.superficie), 10, cor(R.color.linha)));
+      m.setClipToOutline(true);
+      m.setOutlineProvider(new ViewOutlineProvider() { public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(10)); } });
+      LinearLayout.LayoutParams lpm = new LinearLayout.LayoutParams(dp(64), dp(64)); lpm.leftMargin = dp(12);
+      linhaConteudo.addView(m, lpm);
+      miniatura(m, i.imagem);
+    }
+    c.addView(linhaConteudo);
     View linha = new View(this); linha.setBackgroundColor(cor(R.color.linha));
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 1); lp.topMargin = dp(12); c.addView(linha, lp);
     return c;
@@ -292,11 +401,20 @@ public class Main extends Activity {
     } else { x.setType("text/plain"); x.putExtra(Intent.EXTRA_TEXT, i.url != null ? i.url : i.texto); }
     startActivity(Intent.createChooser(x, "Compartilhar"));
   }
-  private void excluir(final Db.Item i) {
-    Db.de(this).paraLixeira(i.id); atualizar();
-    desfazerTxt.setText(i.url != null ? "Link excluído" : i.imagem != null ? "Print excluído" : "Coleta excluída");
+  private void excluirSelecionados() {
+    List<Db.Item> l = new ArrayList<Db.Item>();
+    for (Object o : linhas) if (o instanceof Db.Item && sel.contains(((Db.Item) o).id)) l.add((Db.Item) o);
+    if (!l.isEmpty()) excluir(l);
+  }
+  private void excluir(Db.Item i) { excluir(Collections.singletonList(i)); }
+  private void excluir(final List<Db.Item> l) {
+    for (Db.Item i : l) Db.de(this).paraLixeira(i.id);
+    sel.clear(); atualizar();
+    Db.Item p = l.get(0);
+    desfazerTxt.setText(l.size() > 1 ? l.size() + " coletas excluídas" : p.url != null ? "Link excluído" : p.imagem != null ? "Print excluído" : "Coleta excluída");
     desfazerAcao.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-      Db.de(Main.this).restaurar(i.id); barra.setVisibility(View.GONE); atualizar(); sincronizar(); } });
+      for (Db.Item i : l) Db.de(Main.this).restaurar(i.id);
+      barra.setVisibility(View.GONE); atualizar(); sincronizar(); } });
     barra.setVisibility(View.VISIBLE); mao.removeCallbacks(esconder); mao.postDelayed(esconder, 6000);
   }
   private void lixeira() {
