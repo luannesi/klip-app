@@ -21,7 +21,7 @@ public class Git {
     h.setRequestProperty("Authorization", "Bearer " + c.token);
     h.setRequestProperty("Accept", "application/vnd.github+json");
     h.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
-    h.setRequestProperty("User-Agent", "Coletas-Android");
+    h.setRequestProperty("User-Agent", "Vexo-Android");
     return h;
   }
   private static String corpo(HttpURLConnection h) {

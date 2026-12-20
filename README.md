@@ -1,10 +1,10 @@
-# Coletas
+# Vexo
 
 App Android (Java nativo, sem bibliotecas externas) que coleta URLs, prints, textos e notas de voz do celular e os envia a um repositório Git privado pela API do GitHub.
 
 ## Funções
 - Agitar o celular ou tocar no botão dos Ajustes Rápidos: salva a URL do navegador ou, sem URL, um print (Acessibilidade).
-- Compartilhar / "Salvar no Coletas" no menu de seleção: links, imagens e textos.
+- Compartilhar / "Salvar no Vexo" no menu de seleção: links, imagens e textos.
 - Widget "Nota de voz": transcreve a fala (pt-BR) e salva o texto.
 - Lista por data com busca, filtros por plataforma e período, e notas; tema claro e escuro.
 - Envio automático ao repositório de coletas, com reenvio quando a rede voltar.
