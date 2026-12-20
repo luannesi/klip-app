@@ -26,7 +26,11 @@ public class Envio {
         try {
           String e = Git.validar(g); if (e != null) throw new Git.Permanente(e);
           Git.testar(g);
-          for (Db.Item i : pend) { enviar(g, i); Db.de(c).enviado(i.id); }
+          boolean buscarTitulo = c.getSharedPreferences("cfg", 0).getBoolean("titulo", true);
+          for (Db.Item i : pend) {
+            if (buscarTitulo && i.url != null && i.titulo == null) { String t = Titulo.buscar(i.url); i.titulo = t == null ? "" : t; Db.de(c).titulo(i.id, i.titulo); }
+            enviar(g, i); Db.de(c).enviado(i.id);
+          }
           erro = "";
         } catch (Git.Permanente e) { erro = String.valueOf(e.getMessage());
         } catch (Exception e) { erro = String.valueOf(e.getMessage()); repetir = true; }
@@ -59,7 +63,7 @@ public class Envio {
       nomeImg = base.substring(base.lastIndexOf('/') + 1) + ".jpg";
       Git.enviar(g, base + ".jpg", ler(new FileInputStream(f)), msg, false);
     }
-    String md = Md.gerar(i.plataforma, quando, i.url, nomeImg, i.texto, i.nota);
+    String md = Md.gerar(i.plataforma, quando, i.titulo, i.url, nomeImg, i.texto, i.nota);
     Git.enviar(g, base + ".md", md.getBytes("UTF-8"), msg, true);
   }
   private static byte[] ler(InputStream in) throws IOException {
