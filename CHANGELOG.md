@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do app: `versionName` no `AndroidManifest.xml`.
 
+## [2.4.1] - 2026-12-20
+
+### Corrigido
+- O widget de nota de voz aparecia retangular, pois o fundo ocupava toda a área do widget. Agora o quadrado grafite é desenhado em uma imagem que mantém a proporção e fica centralizado, mesmo quando a área do widget não é quadrada ou é redimensionada.
+
 ## [2.4] - 2026-12-20
 
 ### Alterado
