@@ -28,6 +28,10 @@ public class Main extends Activity {
   private final List<Object> linhas = new ArrayList<Object>();
   private String plataforma, termo = "";
   private int periodo;
+  private LinearLayout barra;
+  private TextView desfazerTxt, desfazerAcao;
+  private final Handler mao = new Handler(Looper.getMainLooper());
+  private final Runnable esconder = new Runnable() { public void run() { if (barra != null) barra.setVisibility(View.GONE); } };
   private static final String[] PERIODOS = {"Qualquer data", "Hoje", "Últimos 7 dias", "Últimos 30 dias"};
 
   private int cor(int id) { return getResources().getColor(id, getTheme()); }
@@ -108,6 +112,11 @@ public class Main extends Activity {
     lista.setOnItemClickListener(new AdapterView.OnItemClickListener() {
       public void onItemClick(AdapterView<?> a, View v, int i, long id) { Object o = linhas.get(i); if (o instanceof Db.Item) opcoes((Db.Item) o); } });
     raiz.addView(lista, new LinearLayout.LayoutParams(-1, 0, 1));
+    barra = new LinearLayout(this); barra.setGravity(Gravity.CENTER_VERTICAL); barra.setPadding(dp(16), dp(4), dp(8), dp(4));
+    barra.setBackground(forma(cor(R.color.superficie), 14, cor(R.color.linha))); barra.setVisibility(View.GONE);
+    desfazerTxt = texto("", 14, cor(R.color.texto)); barra.addView(desfazerTxt, new LinearLayout.LayoutParams(0, -2, 1));
+    desfazerAcao = acao("Desfazer", new Runnable() { public void run() {} }); barra.addView(desfazerAcao);
+    LinearLayout.LayoutParams lpd = new LinearLayout.LayoutParams(-1, -2); lpd.topMargin = dp(6); lpd.bottomMargin = dp(12); raiz.addView(barra, lpd);
     setContentView(raiz);
   }
 
@@ -122,6 +131,7 @@ public class Main extends Activity {
       } else return;
     }
     raiz.setVisibility(View.VISIBLE);
+    Db.de(this).purgar(System.currentTimeMillis() - 30L * 86400000L);
     atualizar(); sincronizar();
   }
   @Override protected void onPause() {
@@ -151,8 +161,8 @@ public class Main extends Activity {
     if (periodo > 0) { w.add("ts>=?"); a.add(String.valueOf(inicio(periodo))); }
     if (termo.length() > 0) {
       String q = "%" + termo.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-      w.add("(plataforma like ? escape '\\' or url like ? escape '\\' or texto like ? escape '\\' or nota like ? escape '\\')");
-      for (int i = 0; i < 4; i++) a.add(q);
+      w.add("(plataforma like ? escape '\\' or url like ? escape '\\' or texto like ? escape '\\' or nota like ? escape '\\' or titulo like ? escape '\\')");
+      for (int i = 0; i < 5; i++) a.add(q);
     }
     StringBuilder onde = new StringBuilder();
     for (String c : w) onde.append(onde.length() == 0 ? "" : " and ").append(c);
@@ -221,8 +231,10 @@ public class Main extends Activity {
     l1.addView(meta, new LinearLayout.LayoutParams(0, -2, 1));
     if (!i.enviado) l1.addView(texto("pendente", 12, cor(R.color.aviso)));
     c.addView(l1);
-    TextView corpo = texto(resumo(i), 16, cor(R.color.texto)); corpo.setMaxLines(3); corpo.setEllipsize(TextUtils.TruncateAt.END); corpo.setPadding(0, dp(2), 0, 0);
+    boolean tt = i.url != null && i.titulo != null && i.titulo.length() > 0;
+    TextView corpo = texto(tt ? i.titulo : resumo(i), 16, cor(R.color.texto)); corpo.setMaxLines(3); corpo.setEllipsize(TextUtils.TruncateAt.END); corpo.setPadding(0, dp(2), 0, 0);
     c.addView(corpo);
+    if (tt) { TextView u = texto(i.url, 13, cor(R.color.texto2)); u.setSingleLine(true); u.setEllipsize(TextUtils.TruncateAt.END); u.setPadding(0, dp(2), 0, 0); c.addView(u); }
     if (i.nota != null && i.nota.trim().length() > 0) {
       TextView n = texto(i.nota.trim(), 13, cor(R.color.acento)); n.setMaxLines(2); n.setEllipsize(TextUtils.TruncateAt.END); n.setPadding(0, dp(4), 0, 0); c.addView(n);
     }
@@ -281,10 +293,30 @@ public class Main extends Activity {
     startActivity(Intent.createChooser(x, "Compartilhar"));
   }
   private void excluir(final Db.Item i) {
-    new AlertDialog.Builder(this).setMessage(i.enviado ? "Excluir do celular? A cópia no repositório permanece." : "Esta coleta ainda não foi enviada ao repositório. Excluir mesmo assim?")
-      .setNegativeButton("Cancelar", null).setPositiveButton("Excluir", new DialogInterface.OnClickListener() {
-        public void onClick(DialogInterface d, int n) { Db.de(Main.this).excluir(i.id); if (i.imagem != null) new File(i.imagem).delete(); atualizar(); }
-      }).show();
+    Db.de(this).paraLixeira(i.id); atualizar();
+    desfazerTxt.setText(i.url != null ? "Link excluído" : i.imagem != null ? "Print excluído" : "Coleta excluída");
+    desfazerAcao.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+      Db.de(Main.this).restaurar(i.id); barra.setVisibility(View.GONE); atualizar(); sincronizar(); } });
+    barra.setVisibility(View.VISIBLE); mao.removeCallbacks(esconder); mao.postDelayed(esconder, 6000);
+  }
+  private void lixeira() {
+    final List<Db.Item> l = Db.de(this).lixeira();
+    if (l.isEmpty()) { Toast.makeText(this, "Lixeira vazia", Toast.LENGTH_SHORT).show(); return; }
+    String[] n = new String[l.size()];
+    for (int k = 0; k < n.length; k++) { Db.Item i = l.get(k); String r = resumo(i).replaceAll("\\s+", " "); n[k] = i.plataforma + " · " + (r.length() > 50 ? r.substring(0, 50) + "…" : r); }
+    new AlertDialog.Builder(this).setTitle("Lixeira (apagada após 30 dias)").setItems(n, new DialogInterface.OnClickListener() {
+      public void onClick(DialogInterface d, int k) { itemLixeira(l.get(k)); } })
+      .setNeutralButton("Esvaziar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int k) {
+        new AlertDialog.Builder(Main.this).setMessage("Apagar de vez tudo da lixeira? As cópias já enviadas ao repositório permanecem.").setNegativeButton("Cancelar", null)
+          .setPositiveButton("Esvaziar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface x, int y) { Db.de(Main.this).purgar(Long.MAX_VALUE); } }).show(); } })
+      .setPositiveButton("Fechar", null).show();
+  }
+  private void itemLixeira(final Db.Item i) {
+    new AlertDialog.Builder(this).setItems(new String[]{"Restaurar", "Excluir definitivamente"}, new DialogInterface.OnClickListener() {
+      public void onClick(DialogInterface d, int n) {
+        if (n == 0) { Db.de(Main.this).restaurar(i.id); atualizar(); sincronizar(); }
+        else { Db.de(Main.this).apagar(i); Toast.makeText(Main.this, "Excluído definitivamente", Toast.LENGTH_SHORT).show(); }
+      } }).show();
   }
 
   private TextView rotulo(String t) { TextView v = texto(t, 13, cor(R.color.texto2)); v.setPadding(0, dp(16), 0, dp(2)); return v; }
@@ -318,6 +350,9 @@ public class Main extends Activity {
       public void onCheckedChanged(CompoundButton v, boolean on) {
         if (on && !((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isDeviceSecure()) {
           v.setChecked(false); Toast.makeText(Main.this, "Defina antes um PIN, padrão ou biometria no Android", Toast.LENGTH_LONG).show(); } } });
+    final Switch titulo = new Switch(this); titulo.setText("Buscar o título das páginas salvas"); titulo.setTextColor(cor(R.color.texto));
+    titulo.setChecked(p.getBoolean("titulo", true)); titulo.setPadding(0, dp(8), 0, 0); l.addView(titulo);
+    l.addView(acao("Lixeira…", new Runnable() { public void run() { lixeira(); } }));
     l.addView(acao("Apps sem print…", new Runnable() { public void run() { appsBloqueados(); } }));
     ScrollView s = new ScrollView(this); s.addView(l);
     new AlertDialog.Builder(this).setTitle("Ajustes").setView(s).setNegativeButton("Cancelar", null)
@@ -326,7 +361,7 @@ public class Main extends Activity {
           Git.Cfg g = new Git.Cfg(); g.repo = er.getText().toString().trim(); g.branch = eb.getText().toString().trim(); g.token = et.getText().toString().trim();
           boolean vazioCfg = g.repo.length() == 0 && g.token.length() == 0;
           String err = vazioCfg ? null : Git.validar(g);
-          SharedPreferences.Editor ed = p.edit().putInt("forca", b.getProgress() + 18).putBoolean("trava", trava.isChecked());
+          SharedPreferences.Editor ed = p.edit().putInt("forca", b.getProgress() + 18).putBoolean("trava", trava.isChecked()).putBoolean("titulo", titulo.isChecked());
           if (err != null) Toast.makeText(Main.this, err, Toast.LENGTH_LONG).show();
           else ed.putString("repo", g.repo).putString("branch", g.branch.length() == 0 ? "main" : g.branch).putString("token", g.token);
           ed.apply();
