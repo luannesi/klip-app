@@ -2,6 +2,24 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do app: `versionName` no `AndroidManifest.xml`.
 
+## [2.3] - 2026-12-20
+
+### Adicionado
+- Sincronização nos dois sentidos com o repositório, ao puxar a lista para baixo (ou tocar em "Sincronizar", agora sempre visível):
+  - envia coletas novas e edições de nota;
+  - apaga no GitHub o que foi excluído no app (a exclusão vale depois da janela de "Desfazer"; o histórico do Git guarda o conteúdo);
+  - baixa coletas que só existem no repositório (outro aparelho, reinstalação), até 60 por vez;
+  - aplica edições feitas direto no GitHub (nota, título, link, texto);
+  - move para a lixeira o que foi apagado no GitHub.
+- Em conflito (editado no app e no GitHub), vale a edição do app.
+- O app guarda o sha de cada arquivo sincronizado (banco v5) para saber quem mudou.
+- Status mostra "Sincronizado às HH:mm".
+
+### Alterado
+- "Enviar agora" virou "Sincronizar".
+- Trocar de repositório ou branch em Ajustes zera o histórico de sincronização.
+- Restaurar da lixeira reenvia a coleta ao repositório.
+
 ## [2.2] - 2026-12-20
 
 ### Adicionado
