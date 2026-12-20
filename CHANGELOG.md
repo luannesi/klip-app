@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do app: `versionName` no `AndroidManifest.xml`.
 
+## [2.1] - 2026-12-20
+
+### Adicionado
+- Título da página nas coletas de link (`og:title` ou `<title>`), buscado no envio; recusa endereços da rede local e segue até 4 redirecionamentos. Pode ser desligado em Ajustes.
+- Ao salvar texto selecionado, o app grava também o link da aba do navegador aberta atrás (se for legível).
+- Aviso de duplicata: o mesmo link não é salvo duas vezes no mesmo dia.
+- Lixeira: excluir move para a lixeira com "Desfazer"; itens são apagados de vez após 30 dias ou manualmente.
+- `docs/indice-automatico`: GitHub Actions que gera `INDICE.md` (por dia e por plataforma) no repositório de coletas.
+
+### Alterado
+- Banco de dados na versão 4 (colunas `titulo` e `excluido`).
+- A busca também procura no título.
+
 ## [2.0] - 2026-12-20
 ### Adicionado
 - Reenvio automático das coletas pendentes quando houver rede (JobScheduler, com espera crescente) e botão **Enviar agora**.
