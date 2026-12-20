@@ -31,12 +31,13 @@ public class Main extends Activity {
   private LinearLayout barra, selBarra;
   private final Set<String> sel = new HashSet<String>();
   private TextView selTxt;
-  private float x0, y0; private int posToque = -1; private boolean deslizando;
+  private float x0, y0; private int posToque = -1; private boolean deslizando, puxando, noTopo;
+  private TextView dica;
   private final android.util.LruCache<String, Bitmap> miniaturas = new android.util.LruCache<String, Bitmap>(60);
   private final java.util.concurrent.ExecutorService fundo = java.util.concurrent.Executors.newSingleThreadExecutor();
   private TextView desfazerTxt, desfazerAcao;
   private final Handler mao = new Handler(Looper.getMainLooper());
-  private final Runnable esconder = new Runnable() { public void run() { if (barra != null) barra.setVisibility(View.GONE); } };
+  private final Runnable esconder = new Runnable() { public void run() { if (barra != null) barra.setVisibility(View.GONE); sincronizar(); } };
   private static final String[] PERIODOS = {"Qualquer data", "Hoje", "Últimos 7 dias", "Últimos 30 dias"};
 
   private int cor(int id) { return getResources().getColor(id, getTheme()); }
@@ -76,8 +77,7 @@ public class Main extends Activity {
     status.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
       if (Coletor.ativo == null) startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } });
     linhaStatus.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-    enviarAgora = acao("Enviar agora", new Runnable() { public void run() {
-      Toast.makeText(Main.this, "Enviando…", Toast.LENGTH_SHORT).show(); sincronizar(); } });
+    enviarAgora = acao("Sincronizar", new Runnable() { public void run() { sincronizarManual(); } });
     linhaStatus.addView(enviarAgora);
     raiz.addView(linhaStatus);
     erro = texto("", 12, cor(R.color.aviso)); erro.setVisibility(View.GONE); raiz.addView(erro);
@@ -104,7 +104,11 @@ public class Main extends Activity {
     selBarra.addView(acao("Excluir", new Runnable() { public void run() { excluirSelecionados(); } }));
     selBarra.addView(acao("Cancelar", new Runnable() { public void run() { sel.clear(); selecao(); } }));
     LinearLayout.LayoutParams lps = new LinearLayout.LayoutParams(-1, -2); lps.topMargin = dp(6); raiz.addView(selBarra, lps);
-    vazio = texto("", 15, cor(R.color.texto2)); vazio.setGravity(Gravity.CENTER); vazio.setPadding(0, dp(48), 0, 0); raiz.addView(vazio);
+    dica = texto("", 13, cor(R.color.texto2)); dica.setGravity(Gravity.CENTER); dica.setIncludeFontPadding(false);
+    raiz.addView(dica, new LinearLayout.LayoutParams(-1, 0));
+    vazio = texto("", 15, cor(R.color.texto2)); vazio.setGravity(Gravity.CENTER_HORIZONTAL); vazio.setPadding(0, dp(48), 0, 0);
+    raiz.addView(vazio, new LinearLayout.LayoutParams(-1, 0, 1));
+    vazio.setOnTouchListener(new View.OnTouchListener() { public boolean onTouch(View v, MotionEvent e) { deslizar(e); return true; } });
     lista = new ListView(this); lista.setDivider(null); lista.setDividerHeight(0); lista.setSelector(new ColorDrawable(Color.TRANSPARENT));
     lista.setVerticalScrollBarEnabled(false);
     adaptador = new BaseAdapter() {
@@ -158,6 +162,7 @@ public class Main extends Activity {
   }
   @Override protected void onPause() {
     super.onPause();
+    if (barra != null && barra.getVisibility() == View.VISIBLE) { mao.removeCallbacks(esconder); barra.setVisibility(View.GONE); sincronizar(); }
     if (raiz.getVisibility() == View.VISIBLE) liberadoAte = SystemClock.elapsedRealtime() + 60000;
   }
   @Override protected void onActivityResult(int req, int res, Intent d) {
@@ -169,6 +174,23 @@ public class Main extends Activity {
 
   private void sincronizar() {
     Envio.sincronizar(this, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() { atualizar(); } }); } });
+  }
+
+  private void alturaDica(int h) { LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) dica.getLayoutParams(); lp.height = h; dica.setLayoutParams(lp); }
+  private void recolherDica() {
+    final int de = dica.getHeight(); if (de <= 0) return;
+    android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(de, 0); va.setDuration(160);
+    va.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() { public void onAnimationUpdate(android.animation.ValueAnimator a) { alturaDica((Integer) a.getAnimatedValue()); } });
+    va.start();
+  }
+  private void sincronizarManual() {
+    if (Envio.config(this) == null) { Toast.makeText(this, "Configure o repositório em Ajustes", Toast.LENGTH_LONG).show(); recolherDica(); return; }
+    dica.setText("Sincronizando…"); alturaDica(dp(40)); enviarAgora.setEnabled(false);
+    Envio.sincronizar(this, new Runnable() { public void run() { runOnUiThread(new Runnable() { public void run() {
+      enviarAgora.setEnabled(true); recolherDica(); atualizar();
+      String m = Envio.erro.length() > 0 ? "Falha: " + Envio.erro : Envio.resumo.length() > 0 ? Envio.resumo : "Tudo em dia";
+      Toast.makeText(Main.this, m, Toast.LENGTH_LONG).show();
+    } }); } });
   }
 
   private long inicio(int p) {
@@ -217,14 +239,25 @@ public class Main extends Activity {
   private boolean deslizar(MotionEvent e) {
     switch (e.getActionMasked()) {
       case MotionEvent.ACTION_DOWN: {
-        x0 = e.getX(); y0 = e.getY(); deslizando = false;
+        x0 = e.getX(); y0 = e.getY(); deslizando = false; puxando = false;
+        noTopo = lista.getFirstVisiblePosition() == 0 && (lista.getChildCount() == 0 || lista.getChildAt(0).getTop() >= 0);
         int p = lista.pointToPosition((int) x0, (int) y0);
         posToque = p >= 0 && p < linhas.size() && linhas.get(p) instanceof Db.Item && sel.isEmpty() ? p : -1;
         return false;
       }
       case MotionEvent.ACTION_MOVE: {
-        if (posToque < 0) return false;
         float dx = e.getX() - x0, dy = e.getY() - y0;
+        if (!puxando && !deslizando && noTopo && dy > dp(14) && dy > Math.abs(dx) * 1.5f) {
+          puxando = true; lista.requestDisallowInterceptTouchEvent(true);
+          MotionEvent c = MotionEvent.obtain(e); c.setAction(MotionEvent.ACTION_CANCEL); lista.onTouchEvent(c); c.recycle();
+        }
+        if (puxando) {
+          float f = dy * 0.5f;
+          alturaDica((int) Math.min(f, dp(72)));
+          dica.setText(f >= dp(56) ? "Solte para sincronizar" : "Puxe para sincronizar");
+          return true;
+        }
+        if (posToque < 0) return false;
         if (!deslizando) {
           if (dx < -dp(16) && Math.abs(dx) > Math.abs(dy) * 1.5f) {
             deslizando = true; lista.requestDisallowInterceptTouchEvent(true);
@@ -236,6 +269,11 @@ public class Main extends Activity {
         return true;
       }
       case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL: {
+        if (puxando) {
+          puxando = false;
+          if (e.getActionMasked() == MotionEvent.ACTION_UP && (e.getY() - y0) * 0.5f >= dp(56)) sincronizarManual(); else recolherDica();
+          return true;
+        }
         if (!deslizando) return false;
         deslizando = false;
         final int pos = posToque; posToque = -1;
@@ -281,9 +319,9 @@ public class Main extends Activity {
     SpannableStringBuilder b = new SpannableStringBuilder("● ");
     b.setSpan(new ForegroundColorSpan(ativo ? cor(R.color.acento) : cor(R.color.aviso)), 0, 1, 0);
     b.append(ativo ? "Coleta ativa" : "Coleta inativa: toque para ativar").append("  ·  ")
-     .append(!cfg ? "Repositório não configurado" : pend == 0 ? "Tudo enviado" : pend + (pend == 1 ? " pendente" : " pendentes"));
+     .append(!cfg ? "Repositório não configurado" : pend == 0 ? (Envio.ultima > 0 ? "Sincronizado às " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date(Envio.ultima)) : "Tudo enviado") : pend + (pend == 1 ? " pendente" : " pendentes"));
     status.setText(b);
-    enviarAgora.setVisibility(pend > 0 && cfg ? View.VISIBLE : View.GONE);
+    enviarAgora.setVisibility(cfg ? View.VISIBLE : View.GONE);
     erro.setText(Envio.erro); erro.setVisibility(Envio.erro.length() > 0 && pend > 0 ? View.VISIBLE : View.GONE);
   }
 
@@ -426,14 +464,14 @@ public class Main extends Activity {
       public void onClick(DialogInterface d, int k) { itemLixeira(l.get(k)); } })
       .setNeutralButton("Esvaziar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int k) {
         new AlertDialog.Builder(Main.this).setMessage("Apagar de vez tudo da lixeira? As cópias já enviadas ao repositório permanecem.").setNegativeButton("Cancelar", null)
-          .setPositiveButton("Esvaziar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface x, int y) { Db.de(Main.this).purgar(Long.MAX_VALUE); } }).show(); } })
+          .setPositiveButton("Esvaziar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface x, int y) { for (Db.Item t : Db.de(Main.this).lixeira()) Db.de(Main.this).apagar(t); sincronizar(); } }).show(); } })
       .setPositiveButton("Fechar", null).show();
   }
   private void itemLixeira(final Db.Item i) {
     new AlertDialog.Builder(this).setItems(new String[]{"Restaurar", "Excluir definitivamente"}, new DialogInterface.OnClickListener() {
       public void onClick(DialogInterface d, int n) {
         if (n == 0) { Db.de(Main.this).restaurar(i.id); atualizar(); sincronizar(); }
-        else { Db.de(Main.this).apagar(i); Toast.makeText(Main.this, "Excluído definitivamente", Toast.LENGTH_SHORT).show(); }
+        else { Db.de(Main.this).apagar(i); sincronizar(); Toast.makeText(Main.this, "Excluído definitivamente", Toast.LENGTH_SHORT).show(); }
       } }).show();
   }
 
@@ -481,7 +519,9 @@ public class Main extends Activity {
           String err = vazioCfg ? null : Git.validar(g);
           SharedPreferences.Editor ed = p.edit().putInt("forca", b.getProgress() + 18).putBoolean("trava", trava.isChecked()).putBoolean("titulo", titulo.isChecked());
           if (err != null) Toast.makeText(Main.this, err, Toast.LENGTH_LONG).show();
-          else ed.putString("repo", g.repo).putString("branch", g.branch.length() == 0 ? "main" : g.branch).putString("token", g.token);
+          else {
+            if (!g.repo.equals(p.getString("repo", "")) || !(g.branch.length() == 0 ? "main" : g.branch).equals(p.getString("branch", "main"))) Db.de(Main.this).limparBases();
+            ed.putString("repo", g.repo).putString("branch", g.branch.length() == 0 ? "main" : g.branch).putString("token", g.token); }
           ed.apply();
           if (trava.isChecked()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
           atualizar(); sincronizar();
