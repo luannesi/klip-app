@@ -18,3 +18,8 @@ Crie `segredo.txt` com a senha do keystore e rode `bash build.sh`. A chave `k.jk
 
 ## Configuração no app
 Ajustes → repositório privado `dono/nome`, branch e token fine-grained com *Contents: Read and write* somente nesse repositório.
+
+## Convenções de desenvolvimento
+- Commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/): `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `build:`, `chore:`.
+- Um assunto por commit; `CHANGELOG.md` atualizado a cada versão; cada versão marcada com tag `vX.Y` e `versionCode` incrementado.
+- Segredos (chave de assinatura, senha, tokens) nunca entram no repositório.
