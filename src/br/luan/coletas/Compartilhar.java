@@ -45,13 +45,14 @@ public class Compartilhar extends Activity {
         boolean selecao = cs != null;
         String bruto = cs != null ? cs.toString() : in.getStringExtra(Intent.EXTRA_TEXT);
         if (bruto == null || bruto.trim().length() == 0) return "Nada para salvar";
-        String url = selecao ? null : Url.extrair(bruto);
+        String url = selecao ? (Coletor.ativo == null ? null : Coletor.ativo.urlAtras()) : Url.extrair(bruto);
         if (url != null) {
           i.url = url; i.plataforma = Url.plataforma(url);
           String resto = bruto.replaceFirst("(?i)https?://\\S+", "").trim();
-          if (resto.length() > 0) i.texto = limitar(bruto.trim());
+          if (selecao || resto.length() > 0) i.texto = limitar(bruto.trim());
         } else { i.texto = limitar(bruto.trim()); i.plataforma = origem; }
       }
+      if (i.url != null && i.texto == null && Db.de(c).existeUrlHoje(i.url)) return "Link já salvo hoje: " + i.plataforma;
       Db.de(c).inserir(i);
       ((Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE)).vibrate(120);
       Envio.sincronizar(c, null);

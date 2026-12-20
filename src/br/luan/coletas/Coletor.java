@@ -68,15 +68,32 @@ public class Coletor extends AccessibilityService implements SensorEventListener
     String pacote = raiz == null || raiz.getPackageName() == null ? "" : raiz.getPackageName().toString();
     if (pacote.equals(getPackageName()) || pacote.equals("com.android.systemui")) return;
     ultimaColeta = SystemClock.elapsedRealtime();
-    if (raiz != null) for (String id : BARRAS) {
+    String url = raiz == null ? null : urlDaBarra(raiz, pacote);
+    if (url != null) { salvar(Url.plataforma(url), url, null); return; }
+    if (bloqueado(pacote)) { aviso("Print bloqueado neste app"); return; }
+    print(nomeDoApp(pacote));
+  }
+  private String urlDaBarra(AccessibilityNodeInfo raiz, String pacote) {
+    for (String id : BARRAS) {
       if (!id.startsWith(pacote + ":")) continue;
       for (AccessibilityNodeInfo n : raiz.findAccessibilityNodeInfosByViewId(id)) {
         String url = n.getText() == null || n.isFocused() ? null : Url.normalizar(n.getText().toString());
-        if (url != null && n.isVisibleToUser()) { salvar(Url.plataforma(url), url, null); return; }
+        if (url != null && n.isVisibleToUser()) return url;
       }
     }
-    if (bloqueado(pacote)) { aviso("Print bloqueado neste app"); return; }
-    print(nomeDoApp(pacote));
+    return null;
+  }
+  // Lê a barra de endereço do navegador visível atrás da tela atual (usado ao salvar texto selecionado). Não guarda histórico.
+  String urlAtras() {
+    try {
+      for (AccessibilityWindowInfo w : getWindows()) {
+        AccessibilityNodeInfo r = w.getRoot();
+        if (r == null || r.getPackageName() == null) continue;
+        String u = urlDaBarra(r, r.getPackageName().toString());
+        if (u != null) return u;
+      }
+    } catch (Exception e) {}
+    return null;
   }
   private boolean bloqueado(String pacote) {
     SharedPreferences p = getSharedPreferences("cfg", 0);
@@ -88,6 +105,10 @@ public class Coletor extends AccessibilityService implements SensorEventListener
     catch (Exception e) { return p.length() == 0 ? "Desconhecido" : p; }
   }
   private void salvar(String plataforma, String url, String imagem) {
+    if (url != null && Db.de(this).existeUrlHoje(url)) {
+      ((Vibrator) getSystemService(VIBRATOR_SERVICE)).vibrate(40);
+      aviso("Link já salvo hoje: " + plataforma); return;
+    }
     Db.Item i = new Db.Item();
     i.id = UUID.randomUUID().toString(); i.ts = System.currentTimeMillis(); i.plataforma = plataforma; i.url = url; i.imagem = imagem;
     Db.de(this).inserir(i);
