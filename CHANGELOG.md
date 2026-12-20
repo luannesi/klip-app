@@ -2,6 +2,14 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do app: `versionName` no `AndroidManifest.xml`.
 
+## [2.4] - 2026-12-20
+
+### Alterado
+- O app passa a se chamar **Vexo** (ícone, título, menu de compartilhar "Salvar no Vexo", Acessibilidade). O identificador interno `br.luan.coletas` continua o mesmo, para atualizar sobre a versão instalada sem perder dados.
+- Novo ícone: monograma "V" em linha, com um "V" menor em cinza (adaptativo, com versão monocromática).
+- Ícone do bloco das configurações rápidas redesenhado como o mesmo "V".
+- Widget de nota de voz: ondas de áudio no lugar do microfone.
+
 ## [2.3.1] - 2026-12-20
 
 ### Corrigido
