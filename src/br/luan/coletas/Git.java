@@ -67,6 +67,39 @@ public class Git {
       throw erro(cod);
     }
   }
+  static class Arvore { final java.util.Map<String, String> blobs = new java.util.HashMap<String, String>(); boolean incompleta; }
+  // Lista todos os arquivos de coletas/ com o sha de cada um, em uma só requisição.
+  static Arvore arvore(Cfg c) throws IOException {
+    HttpURLConnection h = abrir(c, "/repos/" + c.repo + "/git/trees/" + c.branch + "?recursive=1", "GET");
+    int cod = h.getResponseCode(); String r = corpo(h);
+    Arvore a = new Arvore();
+    if (cod == 409) return a;                       // repositório ainda vazio
+    if (cod != 200) throw erro(cod);
+    a.incompleta = r.replace(" ", "").contains("\"truncated\":true");
+    Matcher m = Pattern.compile("\"path\"\\s*:\\s*\"(coletas/[^\"]+)\"\\s*,\\s*\"mode\"\\s*:\\s*\"100\\d+\"\\s*,\\s*\"type\"\\s*:\\s*\"blob\"\\s*,\\s*\"sha\"\\s*:\\s*\"([0-9a-f]{40})\"").matcher(r);
+    while (m.find()) a.blobs.put(m.group(1), m.group(2));
+    return a;
+  }
+  static byte[] baixar(Cfg c, String caminho) throws IOException {
+    HttpURLConnection h = abrir(c, "/repos/" + c.repo + "/contents/" + caminho + "?ref=" + c.branch, "GET");
+    h.setRequestProperty("Accept", "application/vnd.github.raw+json");
+    int cod = h.getResponseCode();
+    if (cod != 200) { corpo(h); throw erro(cod); }
+    InputStream in = h.getInputStream(); ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] t = new byte[8192]; int n;
+    while ((n = in.read(t)) > 0) b.write(t, 0, n);
+    in.close(); return b.toByteArray();
+  }
+  // Apaga um arquivo (o histórico do Git continua guardando o conteúdo). Já inexistente conta como feito.
+  static void apagar(Cfg c, String caminho, String sha, String mensagem) throws IOException {
+    HttpURLConnection h = abrir(c, "/repos/" + c.repo + "/contents/" + caminho, "DELETE");
+    h.setDoOutput(true); h.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+    String json = "{\"message\":\"" + mensagem.replaceAll("[^\\w .:-]", "") + "\",\"branch\":\"" + c.branch + "\",\"sha\":\"" + sha + "\"}";
+    OutputStream o = h.getOutputStream(); o.write(json.getBytes("UTF-8")); o.close();
+    int cod = h.getResponseCode(); corpo(h);
+    if (cod == 200 || cod == 404) return;
+    if (cod == 409 || cod == 422) throw new IOException("Conflito ao apagar " + caminho);
+    throw erro(cod);
+  }
   private static String shaSeDiferente(Cfg c, String caminho, byte[] novo) throws IOException {
     HttpURLConnection h = abrir(c, "/repos/" + c.repo + "/contents/" + caminho + "?ref=" + c.branch, "GET");
     int cod = h.getResponseCode(); String r = corpo(h);
