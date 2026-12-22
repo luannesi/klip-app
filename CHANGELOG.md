@@ -1,6 +1,20 @@
 # Changelog
 
-Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões do app: `versionName` no `AndroidManifest.xml`.
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [versionamento semântico](https://semver.org/lang/pt-BR/).
+
+## [2.5.0] - 2026-12-22
+
+### Adicionado
+- Modos **Minimalista** e **Completo**, em Ajustes. Instalação nova começa no Minimalista; quem atualiza continua no Completo.
+- Testes que abrem o app nos dois modos e salvam imagens das telas.
+
+### Alterado
+- Projeto passa a usar Gradle, com a mesma estrutura dos outros apps da família. O identificador `br.luan.coletas` não muda.
+- Cores, tamanhos de texto, cantos e filtros seguem os tokens da família.
+- A permissão de tirar print é declarada direto no XML, sem o remendo binário da compilação antiga.
+
+### Corrigido
+- A descrição na Acessibilidade ainda citava o Google Drive; agora cita o GitHub.
 
 ## [2.4.1] - 2026-12-20
 
