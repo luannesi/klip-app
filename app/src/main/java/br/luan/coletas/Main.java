@@ -380,7 +380,7 @@ public class Main extends Activity {
     String pre = sel.isEmpty() ? "" : (marcado ? "\u2611  " : "\u2610  ");
     TextView meta = texto(pre + hora + "  ·  " + i.plataforma, 13, marcado ? cor(R.color.acento) : cor(R.color.texto2));
     l1.addView(meta, new LinearLayout.LayoutParams(0, -2, 1));
-    if (!i.enviado) l1.addView(texto("pendente", 12, cor(R.color.aviso)));
+    if (!i.enviado) l1.addView(texto("pendente", 12, cor(R.color.atencao)));
     col.addView(l1);
     boolean tt = i.url != null && i.titulo != null && i.titulo.length() > 0;
     TextView corpo = texto(tt ? i.titulo : resumo(i), 15, cor(R.color.texto)); corpo.setMaxLines(3); corpo.setEllipsize(TextUtils.TruncateAt.END); corpo.setPadding(0, dp(2), 0, 0);

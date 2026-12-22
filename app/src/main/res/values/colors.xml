@@ -12,4 +12,5 @@
   <color name="linha_forte">#C4C4C0</color>
   <color name="aviso">#C62828</color>
   <color name="sucesso">#2E7D32</color>
+  <color name="atencao">#B26A00</color>
 </resources>
