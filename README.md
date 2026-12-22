@@ -33,7 +33,7 @@ Ajustes → repositório privado `dono/nome`, branch e token fine-grained com *C
 JDK 17 ou mais novo e Android SDK.
 
 ```bash
-./gradlew testDebugUnitTest    # testes; imagens das telas em app/build/screenshots
+./gradlew :nucleo:test testDebugUnitTest    # testes; imagens das telas em app/build/screenshots
 ./gradlew assembleDebug   # APK de teste
 ```
 

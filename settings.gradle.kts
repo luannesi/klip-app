@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Vexo"
-include(":app")
+include(":app", ":nucleo")
