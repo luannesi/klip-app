@@ -5,7 +5,7 @@ publicadas usam uma chave fixa, guardada por você e nos *secrets* do GitHub, nu
 
 ## Configurar (uma vez)
 
-1. Use a chave que já assina o Vexo: os arquivos `k.jks` e `segredo.txt` (a senha). Não crie outra.
+1. Use a chave que já assina o Klip: os arquivos `k.jks` e `segredo.txt` (a senha). Não crie outra.
 2. Guarde o arquivo `.jks` e a senha em local seguro, com cópia. Sem eles, não há como atualizar o app instalado.
 3. Gere o texto da chave: `base64 -w0 k.jks` (no macOS, `base64 -i k.jks`).
 4. No GitHub, em Settings › Secrets and variables › Actions, crie:
@@ -21,4 +21,4 @@ publicadas usam uma chave fixa, guardada por você e nos *secrets* do GitHub, nu
 
 Nada, desde que a chave seja a mesma de sempre. Com outra chave seria preciso desinstalar o app e perder o que só está no celular.
 
-O APK da CI (`vexo-debug`) serve só para testar: a chave dele muda e ele não atualiza o app publicado.
+O APK da CI (`klip-debug`) serve só para testar: a chave dele muda e ele não atualiza o app publicado.

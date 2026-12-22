@@ -69,7 +69,7 @@ public class Main extends Activity {
     raiz = new LinearLayout(this); raiz.setOrientation(LinearLayout.VERTICAL); raiz.setBackgroundColor(cor(R.color.fundo));
     raiz.setPadding(dp(24), dp(12), dp(24), 0);
     LinearLayout topo = new LinearLayout(this); topo.setGravity(Gravity.CENTER_VERTICAL);
-    TextView titulo = texto("Vexo", 24, cor(R.color.texto)); titulo.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    TextView titulo = texto("Klip", 24, cor(R.color.texto)); titulo.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     topo.addView(titulo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
     voz = acao("Voz", new Runnable() { public void run() { startActivity(new Intent(Main.this, NotaVoz.class)); } });
     TextView aj = acao("Ajustes", new Runnable() { public void run() { ajustes(); } });
@@ -168,7 +168,7 @@ public class Main extends Activity {
     if (p.getBoolean("trava", false) && SystemClock.elapsedRealtime() > liberadoAte) {
       raiz.setVisibility(View.INVISIBLE);
       if (!pedindo) {
-        Intent i = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).createConfirmDeviceCredentialIntent("Vexo", "Confirme para ver suas coletas");
+        Intent i = ((KeyguardManager) getSystemService(KEYGUARD_SERVICE)).createConfirmDeviceCredentialIntent("Klip", "Confirme para ver suas coletas");
         if (i != null) { pedindo = true; startActivityForResult(i, 7); return; }
       } else return;
     }

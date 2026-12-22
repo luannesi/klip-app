@@ -48,6 +48,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           versao=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
-          cp app/build/outputs/apk/release/app-release.apk "vexo-$versao.apk"
+          cp app/build/outputs/apk/release/app-release.apk "klip-$versao.apk"
           awk -v v="$versao" 'index($0, "## [" v "]") == 1 {p=1; next} /^## \[/ {p=0} p' CHANGELOG.md > notas.md
-          gh release create "v$versao" "vexo-$versao.apk" --target "$GITHUB_SHA" --title "Vexo $versao" --notes-file notas.md
+          gh release create "v$versao" "klip-$versao.apk" --target "$GITHUB_SHA" --title "Klip $versao" --notes-file notas.md

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Vexo"
+rootProject.name = "Klip"
 include(":app", ":nucleo")

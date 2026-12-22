@@ -26,7 +26,7 @@ public class Titulo {
         if (!permitido(u.getHost())) return null;
         HttpURLConnection h = (HttpURLConnection) u.openConnection();
         h.setInstanceFollowRedirects(false); h.setConnectTimeout(6000); h.setReadTimeout(6000);
-        h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Vexo");
+        h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) Klip");
         h.setRequestProperty("Accept", "text/html"); h.setRequestProperty("Accept-Language", "pt-BR,pt;q=0.9,en;q=0.5");
         int cod = h.getResponseCode();
         if (cod >= 300 && cod < 400) {

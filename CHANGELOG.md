@@ -9,6 +9,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - Testes que abrem o app nos dois modos e salvam imagens das telas.
 
 ### Alterado
+- O app passa a se chamar **Klip** (antes, Vexo). O identificador interno não muda.
 - Projeto passa a usar Gradle, com a mesma estrutura dos outros apps da família. O identificador `br.luan.coletas` não muda.
 - Cores, tamanhos de texto, cantos e filtros seguem os tokens da família.
 - A permissão de tirar print é declarada direto no XML, sem o remendo binário da compilação antiga.
