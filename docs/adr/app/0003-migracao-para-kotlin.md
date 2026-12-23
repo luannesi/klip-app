@@ -4,7 +4,7 @@
 
 ## Contexto
 
-O Klip era em Java, com telas montadas à mão ([família 0002](../familia/0002-kotlin-e-jetpack-compose-em-todos-os-apps.md)).
+O Klip era em Java, com telas montadas à mão ([família 0002](../familia/0002-kotlin-e-compose.md)).
 
 ## Decisão
 

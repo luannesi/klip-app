@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import br.luan.coletas.nucleo.ErroPermanente
 import br.luan.coletas.nucleo.Git
 import br.luan.coletas.nucleo.Md
+import br.luan.coletas.nucleo.Nomes
 import br.luan.coletas.nucleo.Sync
 import br.luan.coletas.nucleo.Titulo
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.File
-import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -80,11 +80,14 @@ object Envio {
     private fun cancelar(c: Context) = c.getSystemService(JobScheduler::class.java).cancel(ID_TAREFA)
 
     /** Pasta e nome do arquivo no repositório, sem extensão. O formato não muda: é como as coletas antigas são achadas. */
-    internal fun caminhoBase(c: Coleta): String {
+    internal fun caminhoBase(c: Coleta, remoto: Map<String, String> = emptyMap()): String {
         val quando = Date(c.ts)
         val dia = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(quando)
         val hora = SimpleDateFormat("HH-mm-ss", Locale.US).format(quando)
-        return "coletas/$dia/${hora}_${seguro(c.plataforma)}_${c.id.take(8)}"
+        val id8 = c.id.take(8)
+        val antiga = Nomes.baseAntiga(dia, hora, c.plataforma, id8)
+        // O que já está no repositório com o nome antigo continua nele: renomear quebraria links e histórico.
+        return if ("$antiga.md" in remoto) antiga else Nomes.base(dia, hora, c.plataforma, id8)
     }
 
     internal fun gerarMd(c: Coleta, base: String): ByteArray {
@@ -92,9 +95,6 @@ object Envio {
         val imagem = c.imagem?.let { base.substringAfterLast('/') + ".jpg" }
         return Md.gerar(Md.Coleta(c.plataforma, c.titulo, c.url, imagem, c.nota, c.texto), quando).toByteArray()
     }
-
-    private fun seguro(t: String) =
-        Normalizer.normalize(t, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").replace(Regex("[^A-Za-z0-9._-]+"), "-")
 
     /** Uma rodada completa: compara o app com o repositório e aplica o que mudou, nos dois sentidos. */
     private class Rodada(private val contexto: Context, private val git: Git) {
@@ -118,7 +118,7 @@ object Envio {
 
         private fun tratar(original: Coleta) {
             var c = original
-            val base = caminhoBase(c)
+            val base = caminhoBase(c, remoto)
             val md = "$base.md"
             val sha = remoto[md]
             val naLixeira = c.excluido > 0
@@ -132,7 +132,7 @@ object Envio {
             }
             var acao = Sync.decidir(naLixeira, !c.enviado, sha, c.sha, local)
             // Lista parcial do GitHub: não dá para concluir que o arquivo foi apagado.
-            if (acao == Sync.Acao.REMOVER_LOCAL && arvore.incompleta) acao = Sync.Acao.NADA
+            if (arvore.incompleta && sha == null && c.sha != null) acao = Sync.Acao.NADA
             when (acao) {
                 Sync.Acao.NADA -> Unit
                 Sync.Acao.ENVIAR -> {
@@ -178,7 +178,11 @@ object Envio {
 
         /** Coletas que só existem no repositório (outro aparelho, reinstalação), das mais novas para as mais antigas. */
         private fun importarNovas(conhecidos: Set<String>) {
-            val novas = remoto.keys.filter { p -> Sync.id8(p)?.let { it !in conhecidos } ?: false }.sortedDescending()
+            val novas =
+                remoto.keys
+                    .filter { p ->
+                        Nomes.ler(p)?.let { it.id8 !in conhecidos } ?: false
+                    }.sortedByDescending { Nomes.ler(it)?.quando }
             for (caminho in novas) {
                 if (n.baixadas >= LIMITE_IMPORTAR) {
                     n.faltam = novas.size - n.baixadas
@@ -190,15 +194,14 @@ object Envio {
 
         private fun importar(caminho: String): Boolean {
             val lida = Md.ler(git.baixar(caminho).decodeToString()) ?: return false
-            val hora = caminho.substringAfterLast('/').take(8)
+            val nome = Nomes.ler(caminho) ?: return false
             val ts =
-                runCatching { SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).parse(caminho.substring(8, 18) + " " + hora)!!.time }
-                    .getOrNull() ?: return false
+                runCatching { SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).parse(nome.quando)!!.time }.getOrNull() ?: return false
             val foto = caminho.removeSuffix(".md") + ".jpg"
             val imagem = if (lida.imagem != null && foto in remoto) Imagens.gravar(contexto, git.baixar(foto)) else null
             db.inserir(
                 Coleta(
-                    id = Sync.id8(caminho) + UUID.randomUUID().toString().substring(8),
+                    id = nome.id8 + UUID.randomUUID().toString().substring(8),
                     ts = ts,
                     plataforma = lida.plataforma,
                     url = lida.url,

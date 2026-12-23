@@ -6,8 +6,6 @@ import java.security.MessageDigest
 object Sync {
     enum class Acao { NADA, ENVIAR, MARCAR_SINCRONIZADO, BAIXAR_EDICAO, REMOVER_LOCAL, APAGAR_REMOTO, LIMPAR_BASE }
 
-    private val CAMINHO = Regex("^coletas/\\d{4}-\\d{2}-\\d{2}/\\d{2}-\\d{2}-\\d{2}_[^/]+_([0-9a-f]{8})\\.md$")
-
     /** SHA-1 de blob do Git: é o identificador que o GitHub guarda, então dá para comparar sem baixar o arquivo. */
     fun blobSha(dados: ByteArray): String {
         val m = MessageDigest.getInstance("SHA-1")
@@ -38,7 +36,4 @@ object Sync {
             remoto == local || base == null -> Acao.MARCAR_SINCRONIZADO
             else -> Acao.BAIXAR_EDICAO
         }
-
-    /** "coletas/2026-12-19/09-10-11_YouTube_ab12cd34.md" -> "ab12cd34"; nulo se não for uma coleta. */
-    fun id8(caminho: String): String? = CAMINHO.find(caminho)?.groupValues?.get(1)
 }

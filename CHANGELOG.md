@@ -2,6 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [3.1.0] - 2026-12-23
+
+### Alterado
+- Coletas novas vão para o repositório com nome no padrão do guia: `2026-12-23_KLIP_youtube-091011-ab12cd34.md`. As já enviadas continuam com o nome que têm.
+- O índice automático lê os dois formatos e passa a se chamar `indice-coletas.md`. Quem já o instalou precisa trocar os arquivos ([como fazer](docs/indice-automatico/README.md)).
+- Arquivos do repositório renomeados pelo guia de nomenclatura, com conferência na CI ([ADR 0012](docs/adr/familia/0012-especificacoes-e-nomes.md)).
+
 ## [3.0.0] - 2026-12-23
 
 O app foi reescrito em Kotlin e Jetpack Compose. Coletas, ajustes e vínculo com o repositório continuam os mesmos.

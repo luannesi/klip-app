@@ -94,8 +94,12 @@ class AtualizacaoTest {
                 texto = "olá",
                 nota = "n",
             )
-        val base = Envio.caminhoBase(c)
-        assertTrue(base, Regex("coletas/2025-12-19/\\d{2}-00-00_Nota-de-voz_ab12cd34").matches(base))
+        val nova = Envio.caminhoBase(c)
+        assertTrue(nova, Regex("coletas/2025-12-19/2025-12-19_KLIP_nota-de-voz-\\d{2}0000-ab12cd34").matches(nova))
+        val hora2 = nova.substringAfter("nota-de-voz-").take(2)
+        val antiga = "coletas/2025-12-19/$hora2-00-00_Nota-de-voz_ab12cd34"
+        val base = Envio.caminhoBase(c, mapOf("$antiga.md" to "sha"))
+        assertEquals("o que já foi enviado fica onde está", antiga, base)
         val nome = base.substringAfterLast('/')
         val hora = nome.take(8).replace('-', ':')
         val esperado = "# Nota de voz\n\n- Data: 19/12/2025 $hora\n- Print: ![print]($nome.jpg)\n- Nota: n\n\n> olá\n"

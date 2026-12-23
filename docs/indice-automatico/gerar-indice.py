@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera INDICE.md a partir das coletas (coletas/AAAA-MM-DD/*.md) do repositório de dados."""
+"""Gera indice-coletas.md a partir das coletas (coletas/AAAA-MM-DD/*.md) do repositório de dados."""
 import re
 import sys
 from collections import defaultdict
@@ -13,6 +13,12 @@ def campo(texto, nome):
     return m.group(1).strip() if m else ""
 
 
+def hora(nome):
+    # Nome atual: 2026-12-23_KLIP_youtube-091011-ab12cd34. Antigo: 09-10-11_YouTube_ab12cd34.
+    m = re.search(r"-(\d{2})(\d{2})(\d{2})-[0-9a-f]{8}$", nome) or re.match(r"(\d{2})-(\d{2})-(\d{2})_", nome)
+    return ":".join(m.groups()) if m else ""
+
+
 def celula(t):
     return re.sub(r"\s+", " ", t).replace("|", "\\|").strip()
 
@@ -23,7 +29,7 @@ for md in sorted((raiz / "coletas").glob("*/*.md")):
     plataforma = (re.search(r"^# (.+)$", t, re.M) or [None, md.stem.split("_")[1] if "_" in md.stem else "?"])[1].strip()
     citacao = " ".join(l[2:] for l in t.splitlines() if l.startswith("> ")).strip()
     itens.append({
-        "dia": md.parent.name, "hora": md.name[:8].replace("-", ":"), "plataforma": plataforma,
+        "dia": md.parent.name, "hora": hora(md.stem), "plataforma": plataforma,
         "titulo": campo(t, "Título"), "url": campo(t, "URL"), "nota": campo(t, "Nota"),
         "print": "![print](" in t, "texto": citacao, "arquivo": md.relative_to(raiz).as_posix(),
     })
@@ -55,5 +61,6 @@ for p in sorted(por_plat, key=lambda k: (-len(por_plat[k]), k.lower())):
     s += [f"### {p} ({len(por_plat[p])})", ""]
     s += [f"- {i['dia']} {i['hora'][:5]} · {conteudo(i)}" + (f" — _{celula(i['nota'])}_" if i["nota"] else "") for i in por_plat[p]]
     s.append("")
-(raiz / "INDICE.md").write_text("\n".join(s), encoding="utf-8")
-print(f"INDICE.md: {len(itens)} coletas")
+(raiz / "INDICE.md").unlink(missing_ok=True)  # nome usado antes
+(raiz / "indice-coletas.md").write_text("\n".join(s), encoding="utf-8")
+print(f"indice-coletas.md: {len(itens)} coletas")
