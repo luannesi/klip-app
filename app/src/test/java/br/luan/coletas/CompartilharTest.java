@@ -2,7 +2,7 @@ package br.luan.coletas;
 import static org.junit.Assert.*;
 import android.content.Intent;
 import android.content.pm.*;
-import java.util.List;
+import java.util.*;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.*;
@@ -12,10 +12,14 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 34)
 public class CompartilharTest {
   private Db.Item salvar(Class<? extends Compartilhar> tela, Intent in) throws Exception {
+    Db db = Db.de(RuntimeEnvironment.getApplication()); // a mesma instância atravessa os casos: procura só a coleta nova
+    Set<String> antes = new HashSet<String>(); for (Db.Item i : db.todos()) antes.add(i.id);
     Robolectric.buildActivity(tela, in.setType("text/plain")).create();
-    Db db = Db.de(RuntimeEnvironment.getApplication());
-    for (int k = 0; k < 100 && db.todos().isEmpty(); k++) Thread.sleep(50);
-    List<Db.Item> l = db.todos(); assertEquals(1, l.size()); return l.get(0);
+    for (int k = 0; k < 100; k++) {
+      for (Db.Item i : db.todos()) if (!antes.contains(i.id)) return i;
+      Thread.sleep(50);
+    }
+    throw new AssertionError("Nada foi salvo");
   }
   @Test public void link() throws Exception {
     Db.Item i = salvar(Compartilhar.class, new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "https://www.youtube.com/watch?v=abc"));
