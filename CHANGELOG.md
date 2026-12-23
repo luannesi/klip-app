@@ -6,6 +6,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ### Alterado
 - Modos com nomes novos: **Zen**, **Minimal** e **Pro**. Cada um tem agora uma estrutura própria, igual em todos os apps da família ([ADR 0004](docs/adr/familia/0004-tres-modos-de-uso.md)).
+- O widget de voz troca o microfone por uma onda sonora.
 - Zen: a última coleta em foco e um botão para abrir.
 - "Nota de voz" passa para o fim da tela e aparece também no Minimal.
 - Coletas novas vão para o repositório com nome no padrão do guia: `2026-12-23_KLIP_youtube-091011-ab12cd34.md`. As já enviadas continuam com o nome que têm.

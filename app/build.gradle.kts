@@ -20,7 +20,7 @@ android {
         applicationId = "br.luan.coletas"
         minSdk = 30
         targetSdk = 36
-        versionCode = 17
+        versionCode = 18
         versionName = "3.1.0"
     }
 
