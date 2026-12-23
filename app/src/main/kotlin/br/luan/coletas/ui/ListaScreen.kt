@@ -202,7 +202,7 @@ private fun Situacao(
 ) {
     if (!ui.sincroniza) {
         if (!ui.modo.isUltra) {
-            InlineNotice("As coletas ficam só neste celular.", margem) { QuietButton("Configurar repositório", onAjustes) }
+            InlineNotice("As coletas ficam só neste celular", margem) { QuietButton("Configurar repositório", onAjustes) }
         }
         return
     }
