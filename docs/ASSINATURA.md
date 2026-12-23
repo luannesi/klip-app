@@ -21,4 +21,4 @@ publicadas usam uma chave fixa, guardada por você e nos *secrets* do GitHub, nu
 
 Nada, desde que a chave seja a mesma de sempre. Com outra chave seria preciso desinstalar o app e perder o que só está no celular.
 
-O APK da CI (`klip-debug`) serve só para testar: a chave dele muda e ele não atualiza o app publicado.
+A versão de teste usa outra chave e outro identificador: instala ao lado da publicada e não a atualiza ([0008](adr/familia/0008-identidade-assinatura-e-versao-de-teste.md)).

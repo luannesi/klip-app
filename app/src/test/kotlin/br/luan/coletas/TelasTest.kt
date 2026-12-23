@@ -1,0 +1,88 @@
+package br.luan.coletas
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.printToString
+import br.luan.familia.AppMode
+import br.luan.familia.ThemeMode
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Abre o app de verdade nos três modos e salva imagens das telas para revisão. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w393dp-h851dp-xhdpi")
+class TelasTest {
+    @get:Rule val compose = createAndroidComposeRule<Main>()
+
+    private val modelo get() = androidx.lifecycle.ViewModelProvider(compose.activity)[Modelo::class.java]
+
+    private fun esperar(o: String, condicao: () -> Boolean) =
+        try {
+            compose.waitUntil(15_000, condicao)
+        } catch (e: Throwable) {
+            throw AssertionError("Não apareceu: $o\n" + compose.onAllNodes(isRoot()).printToString(maxDepth = 40), e)
+        }
+
+    private fun textos(t: String) = compose.onAllNodesWithText(t).fetchSemanticsNodes().size
+
+    private fun icones(t: String) = compose.onAllNodesWithContentDescription(t).fetchSemanticsNodes().size
+
+    // Um teste só: o banco fica aberto entre os testes.
+    @Test fun osTresModos() {
+        esperar("lista vazia") { textos("Nenhuma coleta ainda") == 1 }
+        val db = Db.de(compose.activity)
+        val agora = System.currentTimeMillis()
+        db.inserir(
+            Coleta(ts = agora, plataforma = "YouTube", url = "https://youtube.com/watch?v=x", titulo = "Introdução a metaheurísticas"),
+        )
+        db.inserir(Coleta(ts = agora - 1000, plataforma = "Nota de voz", texto = "Lembrar de revisar o artigo", enviado = true))
+        db.inserir(Coleta(ts = agora - 86_400_000, plataforma = "Chrome", texto = "Um trecho selecionado", nota = "usar na aula"))
+        modelo.buscar("")
+        esperar("coletas") { textos("Introdução a metaheurísticas") == 1 }
+        assertEquals("sem filtros no Minimalista", 0, textos("Todas"))
+        assertEquals(0, icones("Nota de voz"))
+        foto("2_minimalista")
+
+        compose.onNodeWithContentDescription("Ajustes").performClick()
+        esperar("ajustes") { textos("Modo de uso") == 1 }
+        foto("4_ajustes")
+        compose.onNodeWithText(AppMode.ULTRA.label).performClick()
+        compose.onNodeWithContentDescription("Voltar").performClick()
+        esperar("lista") { textos("Introdução a metaheurísticas") == 1 }
+        assertEquals("sem busca no Ultra", 0, textos("Buscar"))
+        foto("1_ultra")
+
+        modelo.modo(AppMode.FULL)
+        modelo.tema(ThemeMode.DARK)
+        esperar("filtros") { textos("Todas") == 1 }
+        foto("3_avancado_escuro")
+        compose.onNodeWithText("Introdução a metaheurísticas").performClick()
+        esperar("opções") { textos("Adicionar nota") == 1 }
+    }
+
+    private fun foto(nome: String) {
+        compose.waitForIdle()
+        val tela = compose.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(tela.width, tela.height, Bitmap.Config.ARGB_8888)
+        compose.runOnUiThread { tela.draw(Canvas(bitmap)) }
+        val pasta = File("build/screenshots").apply { mkdirs() }
+        File(pasta, "$nome.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

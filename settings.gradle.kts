@@ -13,4 +13,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Klip"
-include(":app", ":nucleo")
+include(":app")
+include(":nucleo")
+include(":familia")

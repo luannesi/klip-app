@@ -1,43 +1,64 @@
 # Klip
 
-App Android (Java nativo, sem bibliotecas externas) que coleta URLs, prints, textos e notas de voz do celular e os envia a um repositório Git privado pela API do GitHub.
+App Android que guarda links, prints, textos e notas de voz do celular em um repositório Git privado, pela API do GitHub. Kotlin e Jetpack Compose.
 
 ## Funções
-- Compartilhar → Klip, em qualquer app: links, imagens (inclusive prints) e textos.
-- "Salvar no Klip" no menu de seleção: salva o trecho selecionado, sem o link da página.
-- Widget "Nota de voz": transcreve a fala (pt-BR) e salva o texto.
-- Lista por data com busca, filtros por plataforma e período, e notas; tema claro e escuro.
-- Envio automático ao repositório de coletas, com reenvio quando a rede voltar.
-- Privacidade: não usa Acessibilidade e só recebe o que você compartilha; bloqueio opcional com a tela de bloqueio do Android.
+
+- **Compartilhar → Klip**, em qualquer app: links, imagens (inclusive prints) e textos. No Chrome, compartilhar um trecho selecionado leva o texto e o link juntos.
+- **Salvar no Klip**, no menu de seleção: guarda só o trecho selecionado.
+- Widget **Nota de voz**: um toque, e a fala vira texto salvo.
+- Lista por dia, com busca, filtros e notas. Arrastar para a esquerda exclui, com Desfazer; a lixeira guarda por 30 dias.
+- Sincronização nos dois sentidos: editar ou apagar no GitHub também muda no celular.
+- Privacidade: não usa Acessibilidade, só recebe o que você compartilha e pode pedir a tela de bloqueio para abrir.
 
 ## Modos de uso
 
-Instalação nova começa no **Minimalista**. Trocar de modo não apaga nada.
+Instalação nova começa no **Minimalista**. A troca fica em Ajustes e não apaga nada.
 
-| | Minimalista | Completo |
-|---|---|---|
-| Tela | Busca, lista e sincronização | Mais filtros por plataforma e período, seleção múltipla e voz |
-| Tocar em uma coleta | Abre | Mostra as opções |
-| Segurar uma coleta | Mostra as opções | Seleciona várias |
-| Ajustes | Repositório, bloqueio e lixeira | Mais branch e títulos |
+| | Ultra minimalista | Minimalista | Avançado |
+|---|---|---|---|
+| Tela | Só a lista | Mais busca e situação da sincronização | Mais filtros por plataforma e período, seleção múltipla e voz |
+| Tocar em uma coleta | Abre | Abre | Mostra as opções |
+| Segurar uma coleta | Mostra as opções | Mostra as opções | Seleciona várias |
+| Ajustes | Modo, tema, repositório, bloqueio e lixeira | Os mesmos | Mais branch e títulos |
+
+Compartilhar, "Salvar no Klip" e o widget funcionam em todos os modos.
 
 ## Instalar
 
 Baixe o APK em *Releases*, abra no Android e permita instalar de fontes desconhecidas.
 
-## Configuração no app
-Ajustes → repositório privado `dono/nome`, branch e token fine-grained com *Contents: Read and write* somente nesse repositório.
+## Configurar a sincronização
+
+1. Crie um repositório privado no GitHub, por exemplo `usuario/coletas`.
+2. Crie um token *fine-grained* com acesso só a ele e a permissão *Contents: Read and write*.
+3. No Klip, abra Ajustes, preencha os dois e toque em **Salvar e testar**.
+
+O token fica apenas no celular. O app recusa repositório público.
+
+## Estrutura
+
+```
+nucleo/    Kotlin puro, testável sem Android: links, Markdown, regras de sincronização e API do GitHub
+app/       banco (Db), preferências (Ajustes), sincronização (Envio), entradas (Compartilhar, NotaVoz, VozWidget) e telas (ui)
+familia/   tema, componentes, ícones e modos, iguais em todos os apps
+```
 
 ## Desenvolvimento
 
-JDK 17 ou mais novo e Android SDK.
+JDK 21 e Android SDK. Kotlin e Jetpack Compose, com a mesma base dos outros apps da família.
 
 ```bash
-./gradlew :nucleo:test testDebugUnitTest    # testes; imagens das telas em app/build/screenshots
-./gradlew assembleDebug   # APK de teste
+./gradlew ktlintCheck testDebugUnitTest   # estilo e testes; imagens das telas em app/build/screenshots
+./gradlew :app:assemblePrevia              # versão de teste, que instala ao lado da normal
 ```
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): fluxo, commits e versões
-- [STATUS.md](STATUS.md): pendências e decisões
+Para testar no celular sem compilar, baixe o APK em *Releases* › **Versão de teste**.
+
+## Documentação
+
+- [Decisões da família](docs/adr/familia/README.md) e [decisões deste app](docs/adr/app/README.md)
+- [CONTRIBUTING.md](CONTRIBUTING.md): fluxo, commits, telas novas e base comum
+- [STATUS.md](STATUS.md): situação e pendências
 - [CHANGELOG.md](CHANGELOG.md): o que mudou em cada versão
 - [docs/ASSINATURA.md](docs/ASSINATURA.md): chave de assinatura e publicação

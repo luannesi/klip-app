@@ -2,6 +2,24 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [3.0.0] - 2026-12-23
+
+O app foi reescrito em Kotlin e Jetpack Compose. Coletas, ajustes e vínculo com o repositório continuam os mesmos.
+
+### Adicionado
+- Modo **Ultra minimalista**: só a lista do que você salvou.
+- Escolha de tema: sistema, claro ou escuro.
+- Lixeira em tela própria, com restaurar, excluir de vez e esvaziar.
+- Limpar a busca com um toque e ícone do tipo de cada coleta.
+
+### Alterado
+- Novo ícone: o marcador do Lucide, em uma só cor, no padrão novo da família.
+- Mesma base dos outros apps da família: tema, componentes, ícones Lucide em linha e tela **Ajustes** ([ADRs](docs/adr/familia/README.md)).
+- O modo Completo agora se chama **Avançado**. Quem já o usava continua nele.
+- **Ajustes** é uma tela, e "Salvar e testar" grava o repositório e confere a conexão de uma vez.
+- O widget de voz usa o microfone, o mesmo ícone de voz dos outros apps.
+- Sem sincronização configurada ou com erro, um aviso diz o que fazer.
+
 ## [2.6.0] - 2026-12-23
 
 ### Removido

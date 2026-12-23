@@ -1,22 +1,38 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
-    id("com.android.application")
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose)
 }
 
 android {
     namespace = "br.luan.coletas"
-    compileSdk = 36
+    compileSdk =
+        libs.versions.compileSdk
+            .get()
+            .toInt()
+    compileSdkMinor =
+        libs.versions.compileSdkMinor
+            .get()
+            .toInt()
 
     defaultConfig {
         applicationId = "br.luan.coletas"
         minSdk = 30
-        targetSdk = 34
-        versionCode = 15
-        versionName = "2.6.0"
+        targetSdk = 36
+        versionCode = 16
+        versionName = "3.0.0"
     }
 
     // Chave fixa das versões publicadas, vinda do ambiente (docs/ASSINATURA.md).
     val storeFromEnv = System.getenv("SIGNING_STORE_FILE")
     signingConfigs {
+        create("teste") {
+            storeFile = rootProject.file("familia/chave-de-teste/teste.jks")
+            storePassword = "***"
+            keyAlias = "t"
+            keyPassword = "***"
+        }
         if (storeFromEnv != null) {
             create("release") {
                 storeFile = file(storeFromEnv)
@@ -30,9 +46,19 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // Igual à publicada, mas instala ao lado dela, com nome e chave de teste (docs/adr/familia/0008).
+        create("previa") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".teste"
+            signingConfig = signingConfigs.getByName("teste")
+            matchingFallbacks += "release"
         }
     }
+
     // As telas são abertas e fotografadas nos testes (app/build/screenshots).
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -42,14 +68,28 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    lint {
-        // O alvo é um aparelho com Android 14 e o app não é distribuído pela Play Store.
-        disable += "ExpiredTargetSdkVersion"
+    buildFeatures {
+        compose = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
 dependencies {
+    implementation(project(":familia"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(project(":nucleo"))
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.15.1")
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
