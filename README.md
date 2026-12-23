@@ -3,12 +3,12 @@
 App Android (Java nativo, sem bibliotecas externas) que coleta URLs, prints, textos e notas de voz do celular e os envia a um repositório Git privado pela API do GitHub.
 
 ## Funções
-- Agitar o celular ou tocar no botão dos Ajustes Rápidos: salva a URL do navegador ou, sem URL, um print (Acessibilidade).
-- Compartilhar / "Salvar no Klip" no menu de seleção: links, imagens e textos.
+- Compartilhar → Klip, em qualquer app: links, imagens (inclusive prints) e textos.
+- "Salvar no Klip" no menu de seleção: salva o trecho selecionado, sem o link da página.
 - Widget "Nota de voz": transcreve a fala (pt-BR) e salva o texto.
 - Lista por data com busca, filtros por plataforma e período, e notas; tema claro e escuro.
 - Envio automático ao repositório de coletas, com reenvio quando a rede voltar.
-- Privacidade: apps sem print, bloqueio opcional com a tela de bloqueio do Android.
+- Privacidade: não usa Acessibilidade e só recebe o que você compartilha; bloqueio opcional com a tela de bloqueio do Android.
 
 ## Modos de uso
 
@@ -19,7 +19,7 @@ Instalação nova começa no **Minimalista**. Trocar de modo não apaga nada.
 | Tela | Busca, lista e sincronização | Mais filtros por plataforma e período, seleção múltipla e voz |
 | Tocar em uma coleta | Abre | Mostra as opções |
 | Segurar uma coleta | Mostra as opções | Seleciona várias |
-| Ajustes | Acessibilidade, repositório, bloqueio e lixeira | Mais branch, força ao agitar, títulos e apps sem print |
+| Ajustes | Repositório, bloqueio e lixeira | Mais branch e títulos |
 
 ## Instalar
 

@@ -12,7 +12,7 @@ java {
 sourceSets {
     main {
         java.srcDir("../app/src/main/java")
-        java.include(listOf("Bloqueio", "Git", "Md", "Sync", "Titulo", "Url").map { "br/luan/coletas/$it.java" })
+        java.include(listOf("Git", "Md", "Sync", "Titulo", "Url").map { "br/luan/coletas/$it.java" })
     }
 }
 

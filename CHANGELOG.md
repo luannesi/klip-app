@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [2.6.0] - 2026-12-23
+
+### Removido
+- Serviço de Acessibilidade e tudo o que dependia dele: coleta ao agitar, botão dos Ajustes Rápidos, print automático e a lista de apps sem print. Aplicativos de banco podem tratar esse acesso como ameaça.
+
+### Alterado
+- Coletar passa a ser sempre por **Compartilhar → Klip**. Para prints, use a captura do Android e compartilhe a imagem.
+- "Salvar no Klip" na seleção de texto guarda só o trecho; para levar o link junto, compartilhe a página.
+- A linha de status mostra apenas a sincronização. Sem repositório configurado, tocar nela abre os Ajustes.
+- A sincronização ocorre ao salvar, ao abrir o app e quando a rede volta, e não mais ao ligar a tela.
+
 ## [2.5.0] - 2026-12-22
 
 ### Adicionado

@@ -1,1 +1,1 @@
-<resources><string name="desc">Lê o endereço exibido no navegador e tira um print somente quando você agita o celular ou toca no botão Coletar. Os dados ficam no celular e são enviados apenas ao repositório privado do GitHub que você configurar.</string><string name="desc_widget">Toque, fale e a nota é transcrita e salva no seu repositório.</string></resources>
+<resources><string name="desc_widget">Toque, fale e a nota é transcrita e salva no seu repositório.</string></resources>
