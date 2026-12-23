@@ -10,9 +10,9 @@ import br.luan.familia.ThemeMode
 val AppMode.resumo: String
     get() =
         when (this) {
-            AppMode.ULTRA -> "Só a lista do que você salvou. Tocar abre."
-            AppMode.MINIMAL -> "Lista, busca e sincronização, já configurado."
-            AppMode.FULL -> "Tudo: filtros, seleção, voz, branch e títulos."
+            AppMode.ULTRA -> "A última coleta em destaque, pronta para abrir"
+            AppMode.MINIMAL -> "Lista, busca, nota de voz e sincronização"
+            AppMode.FULL -> "Tudo: filtros, seleção de várias, branch e títulos"
         }
 
 /** Preferências do app, no mesmo arquivo das versões anteriores. */

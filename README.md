@@ -13,11 +13,11 @@ App Android que guarda links, prints, textos e notas de voz do celular em um rep
 
 ## Modos de uso
 
-Instalação nova começa no **Minimalista**. A troca fica em Ajustes e não apaga nada.
+Instalação nova começa no **Minimal**. A troca fica em Ajustes e não apaga nada.
 
-| | Ultra minimalista | Minimalista | Avançado |
+| | Zen | Minimal | Pro |
 |---|---|---|---|
-| Tela | Só a lista | Mais busca e situação da sincronização | Mais filtros por plataforma e período, seleção múltipla e voz |
+| Tela | A última coleta e o botão Abrir | Busca, lista e nota de voz | Mais filtros por plataforma e período e seleção múltipla |
 | Tocar em uma coleta | Abre | Abre | Mostra as opções |
 | Segurar uma coleta | Mostra as opções | Mostra as opções | Seleciona várias |
 | Ajustes | Modo, tema, repositório, bloqueio e lixeira | Os mesmos | Mais branch e títulos |

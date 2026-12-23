@@ -56,23 +56,23 @@ class TelasTest {
         db.inserir(Coleta(ts = agora - 86_400_000, plataforma = "Chrome", texto = "Um trecho selecionado", nota = "usar na aula"))
         modelo.buscar("")
         esperar("coletas") { textos("Introdução a metaheurísticas") == 1 }
-        assertEquals("sem filtros no Minimalista", 0, textos("Todas"))
-        assertEquals(0, icones("Nota de voz"))
-        foto("2_minimalista")
+        assertEquals("sem filtros no Minimal", 0, textos("Todas"))
+        assertEquals(1, textos("Nota de voz"))
+        foto("2_minimal")
 
         compose.onNodeWithContentDescription("Ajustes").performClick()
         esperar("ajustes") { textos("Modo de uso") == 1 }
         foto("4_ajustes")
         compose.onNodeWithText(AppMode.ULTRA.label).performClick()
         compose.onNodeWithContentDescription("Voltar").performClick()
-        esperar("lista") { textos("Introdução a metaheurísticas") == 1 }
-        assertEquals("sem busca no Ultra", 0, textos("Buscar"))
-        foto("1_ultra")
+        esperar("início do Zen") { textos("Última coleta") == 1 && textos("Ver as 3 coletas") == 1 }
+        assertEquals("sem busca no Zen", 0, textos("Buscar"))
+        foto("1_zen")
 
         modelo.modo(AppMode.FULL)
         modelo.tema(ThemeMode.DARK)
         esperar("filtros") { textos("Todas") == 1 }
-        foto("3_avancado_escuro")
+        foto("3_pro_escuro")
         compose.onNodeWithText("Introdução a metaheurísticas").performClick()
         esperar("opções") { textos("Adicionar nota") == 1 }
     }

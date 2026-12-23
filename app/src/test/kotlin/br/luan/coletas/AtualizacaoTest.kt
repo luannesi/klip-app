@@ -71,7 +71,7 @@ class AtualizacaoTest {
             assertEquals(1, db.todas().size)
         }
 
-    @Test fun oModoCompletoViraAvancado() {
+    @Test fun oModoCompletoViraPro() {
         val p = app.getSharedPreferences("cfg", Context.MODE_PRIVATE)
         p.edit().putBoolean("completo", true).commit()
         assertEquals(AppMode.FULL, Ajustes(app).modo)
