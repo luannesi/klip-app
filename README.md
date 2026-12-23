@@ -17,10 +17,11 @@ Instalação nova começa no **Minimal**. A troca fica em Ajustes e não apaga n
 
 | | Zen | Minimal | Pro |
 |---|---|---|---|
-| Tela | A última coleta e o botão Abrir | Busca, lista e nota de voz | Mais filtros por plataforma e período e seleção múltipla |
+| Tela inicial | A última coleta | Busca e coletas por dia | Mais filtros por período e origem |
+| Botões | Nota de voz | Colar e Nota de voz | Colar e Nota de voz |
+| No topo | Ajustes | Ajustes | Selecionar várias e Ajustes |
 | Tocar em uma coleta | Abre | Abre | Mostra as opções |
 | Segurar uma coleta | Mostra as opções | Mostra as opções | Seleciona várias |
-| Ajustes | Modo, tema, repositório, bloqueio e lixeira | Os mesmos | Mais branch e títulos |
 
 Compartilhar, "Salvar no Klip" e o widget funcionam em todos os modos.
 

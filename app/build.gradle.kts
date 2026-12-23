@@ -20,8 +20,8 @@ android {
         applicationId = "br.luan.coletas"
         minSdk = 30
         targetSdk = 36
-        versionCode = 18
-        versionName = "3.1.0"
+        versionCode = 19
+        versionName = "3.2.0"
     }
 
     // Chave fixa das versões publicadas, vinda do ambiente (docs/assinatura-apk.md).

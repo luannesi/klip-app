@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [3.2.0] - 2026-12-23
+
+### Adicionado
+- Botão **Colar**: guarda o link ou o texto que você copiou.
+- Pro: selecionar várias coletas pelo topo, além de segurar uma delas.
+
+### Alterado
+- A tela inicial tem o mesmo desenho em todos os apps da família: busca no topo, lista no meio e dois botões no fim ([ADR 0004](docs/adr/familia/0004-tres-modos-de-uso.md)).
+- Zen: o botão é a nota de voz, como nos outros modos; tocar na última coleta abre.
+
 ## [3.1.0] - 2026-12-23
 
 ### Alterado
