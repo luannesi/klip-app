@@ -1,25 +1,24 @@
 package br.luan.coletas.ui
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
@@ -28,6 +27,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,21 +46,21 @@ import br.luan.coletas.Ui
 import br.luan.familia.AppFilterChip
 import br.luan.familia.AppIcons
 import br.luan.familia.AppTopBar
-import br.luan.familia.BottomActions
 import br.luan.familia.EmptyState
 import br.luan.familia.Familia
-import br.luan.familia.FilterRow
+import br.luan.familia.HomeAction
 import br.luan.familia.IconAction
 import br.luan.familia.InlineNotice
 import br.luan.familia.LineIcon
+import br.luan.familia.ListPage
+import br.luan.familia.MainScreen
 import br.luan.familia.NoticeKind
-import br.luan.familia.PrimaryButton
 import br.luan.familia.QuietButton
-import br.luan.familia.SearchField
 import br.luan.familia.SectionLabel
 import br.luan.familia.Space
 import br.luan.familia.ZenFocus
 import br.luan.familia.ZenHome
+import br.luan.familia.dayLabel
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,12 +81,22 @@ fun ListaScreen(modelo: Modelo, onAjustes: () -> Unit) {
     // No Zen, a lista é uma segunda tela, aberta pelo link.
     var todas by rememberSaveable { mutableStateOf(false) }
     val zen = ui.modo.isUltra
-    BackHandler(zen && todas) { todas = false }
-    BackHandler(marcadas.isNotEmpty()) { selecao = emptyList() }
+    var selecionando by rememberSaveable { mutableStateOf(false) }
+
+    fun cancelarSelecao() {
+        selecionando = false
+        selecao = emptyList()
+    }
+
+    fun selecionar(c: Coleta) {
+        selecionando = true
+        selecao = selecao + c.id
+    }
+    BackHandler(selecionando) { cancelarSelecao() }
 
     fun excluir(coletas: List<Coleta>) {
         modelo.excluir(coletas)
-        selecao = emptyList()
+        cancelarSelecao()
         escopo.launch {
             val r = aviso.showSnackbar(excluidas(coletas), "Desfazer", duration = SnackbarDuration.Long)
             if (r == SnackbarResult.ActionPerformed) modelo.restaurar(coletas) else modelo.sincronizar()
@@ -95,56 +105,83 @@ fun ListaScreen(modelo: Modelo, onAjustes: () -> Unit) {
 
     fun tocar(c: Coleta) =
         when {
-            marcadas.isNotEmpty() -> selecao = if (c.id in selecao) selecao - c.id else selecao + c.id
+            selecionando -> selecao = if (c.id in selecao) selecao - c.id else selecao + c.id
             ui.modo.isFull -> aberta = Janela.Opcoes(c)
             else -> aberta = abrir(contexto, c)
         }
 
     val falar = { contexto.startActivity(Intent(contexto, NotaVoz::class.java)) }
+    val notaDeVoz = HomeAction("Nota de voz", AppIcons.Mic, onClick = falar)
 
-    if (zen && !todas) {
-        ZenInicio(ui, envio, modelo, onAjustes, { todas = true }, falar) { aberta = abrir(contexto, it) }
-    } else {
-        Scaffold(
-            snackbarHost = { SnackbarHost(aviso) },
-            topBar = {
-                if (marcadas.isEmpty()) {
-                    AppTopBar(if (zen) "Coletas" else "Klip", onBack = if (zen) ({ todas = false }) else null) {
-                        if (!zen) IconAction(AppIcons.Settings, "Ajustes", onAjustes)
-                    }
-                } else {
-                    AppTopBar(
-                        if (marcadas.size == 1) "1 selecionada" else "${marcadas.size} selecionadas",
-                        navigation = { IconAction(AppIcons.X, "Cancelar seleção", { selecao = emptyList() }) },
-                    ) {
-                        IconAction(AppIcons.Check, "Selecionar todas", { selecao = ui.coletas.map { it.id } })
-                        IconAction(AppIcons.Trash2, "Excluir selecionadas", { excluir(marcadas) })
-                    }
-                }
-            },
-            bottomBar = {
-                if (!zen && marcadas.isEmpty()) {
-                    BottomActions { PrimaryButton("Nota de voz", falar, Modifier.weight(1f), AppIcons.Mic) }
-                }
-            },
-        ) { margem ->
-            Column(Modifier.fillMaxSize().padding(margem)) {
-                Situacao(ui, envio, modelo::sincronizar, onAjustes)
-                if (!zen) SearchField(ui.termo, modelo::buscar)
-                if (ui.modo.isFull) Filtros(ui, modelo)
-                PullToRefreshBox(isRefreshing = envio.ocupado, onRefresh = modelo::sincronizar, modifier = Modifier.weight(1f)) {
-                    Lista(ui, selecao, ::tocar, { c -> if (ui.modo.isFull) selecao = selecao + c.id else aberta = Janela.Opcoes(c) }) {
-                        excluir(listOf(it))
-                    }
-                }
-            }
+    fun colar() {
+        val texto = copiado(contexto)
+        if (texto.isBlank()) {
+            escopo.launch { aviso.showSnackbar("Copie um link ou um texto e toque em Colar") }
+            return
         }
+        escopo.launch { aviso.showSnackbar(modelo.colar(texto)) }
+    }
+
+    val lista = @Composable { espaco: Modifier ->
+        PullToRefreshBox(isRefreshing = envio.ocupado, onRefresh = modelo::sincronizar, modifier = espaco) {
+            Lista(
+                ui,
+                if (selecionando) selecao else null,
+                ::tocar,
+                { c -> if (ui.modo.isFull) selecionar(c) else aberta = Janela.Opcoes(c) },
+            ) { excluir(listOf(it)) }
+        }
+    }
+
+    when {
+        zen && !todas -> ZenInicio(ui, envio, modelo, onAjustes, { todas = true }, notaDeVoz) { aberta = abrir(contexto, it) }
+        zen ->
+            ListPage("Coletas", { todas = false }, snackbar = aviso) {
+                Situacao(ui, envio, modelo::sincronizar, onAjustes)
+                lista(Modifier.weight(1f))
+            }
+        else ->
+            MainScreen(
+                title = "Klip",
+                mode = ui.modo,
+                onSettings = onAjustes,
+                term = ui.termo,
+                onSearch = modelo::buscar,
+                primary = notaDeVoz,
+                secondary = HomeAction("Colar", AppIcons.ClipboardPaste, onClick = ::colar),
+                actions = { IconAction(AppIcons.ListChecks, "Selecionar", { selecionando = true }) },
+                filters = { Filtros(ui, modelo) },
+                notice = { Situacao(ui, envio, modelo::sincronizar, onAjustes) },
+                selection =
+                    if (!selecionando) {
+                        null
+                    } else {
+                        (
+                            {
+                                AppTopBar(
+                                    when (marcadas.size) {
+                                        0 -> "Selecione"
+                                        1 -> "1 selecionada"
+                                        else -> "${marcadas.size} selecionadas"
+                                    },
+                                    navigation = { IconAction(AppIcons.X, "Cancelar seleção", ::cancelarSelecao) },
+                                ) {
+                                    IconAction(AppIcons.Check, "Selecionar todas", { selecao = ui.coletas.map { it.id } })
+                                    if (marcadas.isNotEmpty()) {
+                                        IconAction(AppIcons.Trash2, "Excluir selecionadas", { excluir(marcadas) })
+                                    }
+                                }
+                            }
+                        )
+                    },
+                snackbar = aviso,
+            ) { lista(Modifier.weight(1f)) }
     }
 
     Janelas(aberta, modelo, onExcluir = { excluir(listOf(it)) }) { aberta = it }
 }
 
-/** Zen: a última coleta e um botão para abri-la. */
+/** Zen: a última coleta, que abre com um toque, e o botão de nota de voz. */
 @Composable
 private fun ZenInicio(
     ui: Ui,
@@ -152,7 +189,7 @@ private fun ZenInicio(
     modelo: Modelo,
     onAjustes: () -> Unit,
     onTodas: () -> Unit,
-    onFalar: () -> Unit,
+    notaDeVoz: HomeAction,
     onAbrir: (Coleta) -> Unit,
 ) {
     val c = ui.coletas.firstOrNull()
@@ -161,20 +198,14 @@ private fun ZenInicio(
         notice = { Situacao(ui, envio, modelo::sincronizar, onAjustes, margem = Modifier) },
         link = if (ui.coletas.size > 1) "Ver as ${ui.coletas.size} coletas" else null,
         onLink = onTodas,
-        action = {
-            if (c != null) {
-                PrimaryButton("Abrir", { onAbrir(c) }, Modifier.fillMaxWidth())
-            } else {
-                PrimaryButton("Nota de voz", onFalar, Modifier.fillMaxWidth(), AppIcons.Mic)
-            }
-        },
+        action = notaDeVoz,
     ) {
         if (c != null) {
             val hora = SimpleDateFormat("HH:mm", Locale.US).format(Date(c.ts))
             ZenFocus(
                 c.resumo,
                 label = "Última coleta",
-                support = "${c.plataforma}, ${dia(c.ts).lowercase()} às $hora",
+                support = "${c.plataforma}, ${dayLabel(c.ts).lowercase()} às $hora",
                 onClick = { onAbrir(c) },
             )
         } else if (ui.carregado) {
@@ -227,26 +258,24 @@ private fun Situacao(
 @Composable
 private fun Filtros(ui: Ui, modelo: Modelo) {
     var menu by remember { mutableStateOf(false) }
-    FilterRow {
-        Box {
-            AppFilterChip(ui.periodo != Periodo.TUDO, ui.periodo.nome, { menu = true }, leading = { LineIcon(AppIcons.Calendar, null) })
-            DropdownMenu(menu, { menu = false }) {
-                Periodo.entries.forEach { p ->
-                    DropdownMenuItem({ Text(p.nome) }, {
-                        menu = false
-                        modelo.periodo(p)
-                    })
-                }
+    Box {
+        AppFilterChip(ui.periodo != Periodo.TUDO, ui.periodo.nome, { menu = true }, leading = { LineIcon(AppIcons.Calendar, null) })
+        DropdownMenu(menu, { menu = false }) {
+            Periodo.entries.forEach { p ->
+                DropdownMenuItem({ Text(p.nome) }, {
+                    menu = false
+                    modelo.periodo(p)
+                })
             }
         }
-        AppFilterChip(ui.plataforma == null, "Todas", { modelo.plataforma(null) })
-        ui.plataformas.forEach { p -> AppFilterChip(ui.plataforma == p, p, { modelo.plataforma(p) }) }
     }
+    AppFilterChip(ui.plataforma == null, "Todas", { modelo.plataforma(null) })
+    ui.plataformas.forEach { p -> AppFilterChip(ui.plataforma == p, p, { modelo.plataforma(p) }) }
 }
 
 @Composable
-private fun Lista(ui: Ui, selecao: List<String>, onTocar: (Coleta) -> Unit, onSegurar: (Coleta) -> Unit, onExcluir: (Coleta) -> Unit) {
-    val dias = remember(ui.coletas) { ui.coletas.groupBy { dia(it.ts) } }
+private fun Lista(ui: Ui, selecao: List<String>?, onTocar: (Coleta) -> Unit, onSegurar: (Coleta) -> Unit, onExcluir: (Coleta) -> Unit) {
+    val dias = remember(ui.coletas) { ui.coletas.groupBy { dayLabel(it.ts) } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Space.xxl)) {
         if (ui.coletas.isEmpty() && ui.carregado) {
             item {
@@ -260,23 +289,24 @@ private fun Lista(ui: Ui, selecao: List<String>, onTocar: (Coleta) -> Unit, onSe
         dias.forEach { (dia, coletas) ->
             item(dia) { SectionLabel(dia) }
             items(coletas, key = { it.id }) { c ->
-                Deslizavel(ativo = selecao.isEmpty(), onExcluir = { onExcluir(c) }) {
-                    Linha(c, if (selecao.isEmpty()) null else c.id in selecao, { onTocar(c) }, { onSegurar(c) })
+                Deslizavel(ativo = selecao == null, onExcluir = { onExcluir(c) }) {
+                    Linha(c, selecao?.contains(c.id), { onTocar(c) }, { onSegurar(c) })
                 }
             }
         }
     }
 }
 
-private fun dia(ts: Long): String {
-    val f = SimpleDateFormat("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
-    val agora = System.currentTimeMillis()
-    return when (val d = f.format(Date(ts))) {
-        f.format(Date(agora)) -> "Hoje"
-        f.format(Date(agora - 86_400_000)) -> "Ontem"
-        else -> d
-    }
-}
+/** O que está na área de transferência, ou vazio. */
+private fun copiado(contexto: Context): String =
+    contexto
+        .getSystemService(ClipboardManager::class.java)
+        .primaryClip
+        ?.takeIf { it.itemCount > 0 }
+        ?.getItemAt(0)
+        ?.coerceToText(contexto)
+        ?.toString()
+        .orEmpty()
 
 /** Arrastar para a esquerda exclui, sempre com Desfazer. */
 @Composable

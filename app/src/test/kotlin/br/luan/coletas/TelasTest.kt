@@ -57,7 +57,8 @@ class TelasTest {
         modelo.buscar("")
         esperar("coletas") { textos("Introdução a metaheurísticas") == 1 }
         assertEquals("sem filtros no Minimal", 0, textos("Todas"))
-        assertEquals(1, textos("Nota de voz"))
+        assertEquals(1, textos("Colar"))
+        assertEquals("selecionar é do Pro", 0, icones("Selecionar"))
         foto("2_minimal")
 
         compose.onNodeWithContentDescription("Ajustes").performClick()
@@ -73,6 +74,10 @@ class TelasTest {
         modelo.tema(ThemeMode.DARK)
         esperar("filtros") { textos("Todas") == 1 }
         foto("3_pro_escuro")
+        compose.onNodeWithContentDescription("Selecionar").performClick()
+        esperar("seleção") { textos("Selecione") == 1 && textos("Colar") == 0 }
+        compose.onNodeWithContentDescription("Cancelar seleção").performClick()
+        esperar("fim da seleção") { textos("Colar") == 1 }
         compose.onNodeWithText("Introdução a metaheurísticas").performClick()
         esperar("opções") { textos("Adicionar nota") == 1 }
     }

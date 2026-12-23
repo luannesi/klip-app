@@ -4,6 +4,7 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import androidx.compose.foundation.layout.size
 import br.luan.coletas.nucleo.ErroPermanente
 import br.luan.coletas.nucleo.Git
 import br.luan.coletas.nucleo.Md

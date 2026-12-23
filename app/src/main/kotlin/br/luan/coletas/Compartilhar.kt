@@ -49,6 +49,11 @@ open class Compartilhar : Activity() {
                     if (bruto.isEmpty()) return "Nada para salvar"
                     texto(bruto, origem, ehSelecao = selecao != null)
                 }
+            return guardar(c, coleta)
+        }
+
+        /** Guarda a coleta e devolve a frase que diz o que aconteceu. */
+        internal fun guardar(c: Context, coleta: Coleta): String {
             val db = Db.de(c)
             if (coleta.url != null && coleta.texto == null && db.existeHoje(coleta.url)) return "Link já salvo hoje: ${coleta.plataforma}"
             db.inserir(coleta)

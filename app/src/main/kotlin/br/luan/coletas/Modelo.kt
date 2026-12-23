@@ -98,6 +98,16 @@ class Modelo(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { carregar() }
     }
 
+    /** Guarda o que foi copiado, como se viesse do menu Compartilhar. */
+    suspend fun colar(texto: String): String {
+        val frase =
+            withContext(Dispatchers.IO) {
+                Compartilhar.guardar(getApplication(), Compartilhar.texto(texto.trim(), "Colado", ehSelecao = false))
+            }
+        carregar()
+        return frase
+    }
+
     fun buscar(termo: String) = filtrar { it.copy(termo = termo) }
 
     fun plataforma(nome: String?) = filtrar { it.copy(plataforma = nome) }
