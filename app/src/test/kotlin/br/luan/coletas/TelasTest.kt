@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -22,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 
 /** Abre o app de verdade nos três modos e salva imagens das telas para revisão. */
@@ -104,10 +106,15 @@ class TelasTest {
         esperar("só a etiqueta") { textos("Título achado na página") == 0 && textos("Print de tela") == 1 }
         compose.onNodeWithText("Print de tela").performClick()
         esperar("texto nas opções") { textos("Texto do print") == 1 && textos("Etiquetas") == 1 }
+        // Na janela, o campo de texto recebe o foco, e o cursor piscando nunca deixa a tela "parada" para o teste.
+        compose.mainClock.autoAdvance = false
         compose.onNodeWithText("Etiquetas").performClick()
-        esperar("etiquetas") { textos("Nova etiqueta") == 1 }
-        foto("6_etiquetas")
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Nova etiqueta").assertIsFocused()
+        foto("6_etiquetas", janela = true)
         compose.onNodeWithText("Salvar").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.mainClock.autoAdvance = true
         modelo.etiqueta(null)
 
         esperar("todas de volta") { textos("Introdução a metaheurísticas") == 1 }
@@ -115,9 +122,9 @@ class TelasTest {
         esperar("opções") { textos("Adicionar nota") == 1 }
     }
 
-    private fun foto(nome: String) {
+    private fun foto(nome: String, janela: Boolean = false) {
         compose.waitForIdle()
-        val tela = compose.activity.window.decorView
+        val tela = if (janela) checkNotNull(ShadowDialog.getLatestDialog().window).decorView else compose.activity.window.decorView
         val bitmap = Bitmap.createBitmap(tela.width, tela.height, Bitmap.Config.ARGB_8888)
         compose.runOnUiThread { tela.draw(Canvas(bitmap)) }
         val pasta = File("build/screenshots").apply { mkdirs() }
