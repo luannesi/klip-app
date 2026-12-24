@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [3.4.0] - 2026-12-24
+
+### Adicionado
+- **Enviar para:** compartilhar mostra primeiro os apps da família instalados. O texto lido em um print pode ir para uma lista ou uma nota, e um link vai com o título.
+
 ## [3.3.0] - 2026-12-24
 
 ### Adicionado
