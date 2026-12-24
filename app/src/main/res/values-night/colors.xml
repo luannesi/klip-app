@@ -1,0 +1,16 @@
+<!-- Tokens da família de apps (skill estilo-apps-minimalista). -->
+<resources>
+  <color name="fundo">#121212</color>
+  <color name="superficie">#1A1A1A</color>
+  <color name="superficie2">#232323</color>
+  <color name="texto">#EDEDED</color>
+  <color name="texto2">#9A9A96</color>
+  <color name="acento">#6C9BFF</color>
+  <color name="acento_leve">#296C9BFF</color>
+  <color name="sobre_acento">#0B0B0B</color>
+  <color name="linha">#2A2A2A</color>
+  <color name="linha_forte">#4A4A4A</color>
+  <color name="aviso">#FF7B72</color>
+  <color name="sucesso">#6FCF73</color>
+  <color name="atencao">#F2B24B</color>
+</resources>
