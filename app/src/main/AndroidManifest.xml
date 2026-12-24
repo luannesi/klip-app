@@ -21,13 +21,6 @@
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_voz"/>
     </receiver>
     <service android:name=".SyncJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
-    <service android:name=".Coletor" android:exported="true" android:label="Klip" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-      <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
-      <meta-data android:name="android.accessibilityservice" android:resource="@xml/acesso"/>
-    </service>
-    <service android:name=".Botao" android:exported="true" android:label="Coletar" android:icon="@drawable/tile" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-      <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
-    </service>
     <provider android:name=".Imagens" android:authorities="br.luan.coletas.img" android:exported="false" android:grantUriPermissions="true"/>
   </application>
 </manifest>

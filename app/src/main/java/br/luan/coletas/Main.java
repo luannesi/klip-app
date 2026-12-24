@@ -80,7 +80,7 @@ public class Main extends Activity {
     LinearLayout linhaStatus = new LinearLayout(this); linhaStatus.setGravity(Gravity.CENTER_VERTICAL);
     status = texto("", 13, cor(R.color.texto2)); status.setPadding(0, dp(4), 0, dp(4));
     status.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-      if (Coletor.ativo == null) startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } });
+      if (Envio.config(Main.this) == null) ajustes(); } });
     linhaStatus.addView(status, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
     enviarAgora = acao("Sincronizar", new Runnable() { public void run() { sincronizarManual(); } });
     linhaStatus.addView(enviarAgora);
@@ -237,7 +237,7 @@ public class Main extends Activity {
     }
     adaptador.notifyDataSetChanged();
     boolean filtrando = plataforma != null || periodo > 0 || termo.length() > 0;
-    vazio.setText(filtrando ? "Nada encontrado com esses filtros." : "Nenhuma coleta ainda.\nAgite o celular ou compartilhe um link.");
+    vazio.setText(filtrando ? "Nada encontrado com esses filtros." : "Nenhuma coleta ainda.\nEm outro app, toque em Compartilhar e escolha Klip.");
     vazio.setVisibility(itens.isEmpty() ? View.VISIBLE : View.GONE); lista.setVisibility(itens.isEmpty() ? View.GONE : View.VISIBLE);
     Set<String> ids = new HashSet<String>(); for (Db.Item i : itens) ids.add(i.id);
     sel.retainAll(ids);
@@ -331,11 +331,10 @@ public class Main extends Activity {
 
   private void montarStatus() {
     int pend = Db.de(this).listar("enviado=0", null, null).size();
-    boolean ativo = Coletor.ativo != null, cfg = Envio.config(this) != null;
+    boolean cfg = Envio.config(this) != null;
     SpannableStringBuilder b = new SpannableStringBuilder("● ");
-    b.setSpan(new ForegroundColorSpan(ativo ? cor(R.color.sucesso) : cor(R.color.aviso)), 0, 1, 0);
-    b.append(ativo ? "Coleta ativa" : "Coleta inativa: toque para ativar").append("  ·  ")
-     .append(!cfg ? "Repositório não configurado" : pend == 0 ? (Envio.ultima > 0 ? "Sincronizado às " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date(Envio.ultima)) : "Tudo enviado") : pend + (pend == 1 ? " pendente" : " pendentes"));
+    b.setSpan(new ForegroundColorSpan(cfg && Envio.erro.length() == 0 ? cor(R.color.sucesso) : cor(R.color.aviso)), 0, 1, 0);
+    b.append(!cfg ? "Toque para configurar o repositório" : pend == 0 ? (Envio.ultima > 0 ? "Sincronizado às " + new SimpleDateFormat("HH:mm", Locale.US).format(new Date(Envio.ultima)) : "Tudo enviado") : pend + (pend == 1 ? " pendente" : " pendentes"));
     status.setText(b);
     enviarAgora.setVisibility(cfg ? View.VISIBLE : View.GONE);
     erro.setText(Envio.erro); erro.setVisibility(Envio.erro.length() > 0 && pend > 0 ? View.VISIBLE : View.GONE);
@@ -504,9 +503,6 @@ public class Main extends Activity {
     mMin.setText(Modo.NOME_MINIMALISTA + "\nSó a lista, a busca e a sincronização"); mComp.setText(Modo.NOME_COMPLETO + "\nFiltros, seleção, voz e todos os ajustes");
     for (RadioButton r : new RadioButton[]{mMin, mComp}) { r.setTextSize(15); r.setTextColor(cor(R.color.texto)); r.setPadding(dp(8), dp(8), 0, dp(8)); modos.addView(r); }
     l.addView(modos);
-    l.addView(acao("Abrir Acessibilidade", new Runnable() { public void run() { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } }));
-    l.addView(acao("Configurações restritas do app", new Runnable() { public void run() {
-      startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } }));
     l.addView(rotulo("Repositório privado (dono/nome)"));
     final EditText er = new EditText(this); er.setSingleLine(true); er.setHint("usuario/coletas"); er.setText(p.getString("repo", "")); l.addView(er);
     soCompleto.add(rotulo("Branch")); l.addView(soCompleto.get(0));
@@ -522,8 +518,6 @@ public class Main extends Activity {
         String r; try { Git.testar(g); r = "Conexão ok: repositório privado acessível"; } catch (Exception e) { r = String.valueOf(e.getMessage()); }
         final String m = r; runOnUiThread(new Runnable() { public void run() { Toast.makeText(Main.this, m, Toast.LENGTH_LONG).show(); } });
       }}).start(); } }));
-    TextView rf = rotulo("Força para agitar (esquerda = mais sensível)"); l.addView(rf); soCompleto.add(rf);
-    final SeekBar b = new SeekBar(this); b.setMax(20); b.setProgress(p.getInt("forca", 27) - 18); l.addView(b); soCompleto.add(b);
     l.addView(rotulo("Privacidade"));
     final Switch trava = new Switch(this); trava.setText("Pedir bloqueio de tela para abrir o app"); trava.setTextColor(cor(R.color.texto));
     trava.setChecked(p.getBoolean("trava", false)); l.addView(trava);
@@ -534,7 +528,6 @@ public class Main extends Activity {
     final Switch titulo = new Switch(this); titulo.setText("Buscar o título das páginas salvas"); titulo.setTextColor(cor(R.color.texto));
     titulo.setChecked(p.getBoolean("titulo", true)); titulo.setPadding(0, dp(8), 0, 0); l.addView(titulo); soCompleto.add(titulo);
     l.addView(acao("Lixeira…", new Runnable() { public void run() { lixeira(); } }));
-    TextView semPrint = acao("Apps sem print…", new Runnable() { public void run() { appsBloqueados(); } }); l.addView(semPrint); soCompleto.add(semPrint);
     modos.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() { public void onCheckedChanged(RadioGroup g, int id) {
       for (View v : soCompleto) v.setVisibility(id == mComp.getId() ? View.VISIBLE : View.GONE); } });
     modos.check(completo ? mComp.getId() : mMin.getId());
@@ -545,7 +538,7 @@ public class Main extends Activity {
           Git.Cfg g = new Git.Cfg(); g.repo = er.getText().toString().trim(); g.branch = eb.getText().toString().trim(); g.token = et.getText().toString().trim();
           boolean vazioCfg = g.repo.length() == 0 && g.token.length() == 0;
           String err = vazioCfg ? null : Git.validar(g);
-          SharedPreferences.Editor ed = p.edit().putInt("forca", b.getProgress() + 18).putBoolean("trava", trava.isChecked()).putBoolean("titulo", titulo.isChecked());
+          SharedPreferences.Editor ed = p.edit().putBoolean("trava", trava.isChecked()).putBoolean("titulo", titulo.isChecked());
           if (err != null) Toast.makeText(Main.this, err, Toast.LENGTH_LONG).show();
           else {
             if (!g.repo.equals(p.getString("repo", "")) || !(g.branch.length() == 0 ? "main" : g.branch).equals(p.getString("branch", "main"))) Db.de(Main.this).limparBases();
@@ -556,34 +549,5 @@ public class Main extends Activity {
           atualizar(); sincronizar();
         }
       }).show();
-  }
-
-  private void appsBloqueados() {
-    final SharedPreferences p = getSharedPreferences("cfg", 0);
-    final PackageManager pm = getPackageManager();
-    List<ResolveInfo> rs = pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
-    final List<String[]> apps = new ArrayList<String[]>(); // {pacote, rótulo}
-    Set<String> vistos = new HashSet<String>();
-    for (ResolveInfo r : rs) {
-      String pk = r.activityInfo.packageName;
-      if (pk.equals(getPackageName()) || !vistos.add(pk)) continue;
-      apps.add(new String[]{pk, String.valueOf(r.loadLabel(pm))});
-    }
-    Collections.sort(apps, new Comparator<String[]>() { public int compare(String[] a, String[] b) { return a[1].compareToIgnoreCase(b[1]); } });
-    boolean cfg = p.getBoolean("bloq_cfg", false);
-    Set<String> salvo = p.getStringSet("bloq", new HashSet<String>());
-    final boolean[] marc = new boolean[apps.size()]; String[] nomes = new String[apps.size()];
-    for (int i = 0; i < apps.size(); i++) {
-      nomes[i] = apps.get(i)[1];
-      marc[i] = cfg ? salvo.contains(apps.get(i)[0]) : Bloqueio.heuristica(apps.get(i)[0], apps.get(i)[1]);
-    }
-    new AlertDialog.Builder(this).setTitle("Não tirar print destes apps")
-      .setMultiChoiceItems(nomes, marc, new DialogInterface.OnMultiChoiceClickListener() { public void onClick(DialogInterface d, int i, boolean on) { marc[i] = on; } })
-      .setNegativeButton("Cancelar", null).setPositiveButton("Salvar", new DialogInterface.OnClickListener() {
-        public void onClick(DialogInterface d, int n) {
-          Set<String> novo = new HashSet<String>();
-          for (int i = 0; i < marc.length; i++) if (marc[i]) novo.add(apps.get(i)[0]);
-          p.edit().putStringSet("bloq", novo).putBoolean("bloq_cfg", true).apply();
-        } }).show();
   }
 }
