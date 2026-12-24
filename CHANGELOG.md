@@ -2,6 +2,59 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.0] - 2026-12-24
+
+### Adicionado
+- **Busca dentro dos prints:** o texto das imagens é lido no próprio celular. A linha mostra o trecho achado, e "Texto do print" permite copiar.
+- **Etiquetas:** em uma coleta pelas opções, ou em várias de uma vez no Pro. No Pro, também filtram a lista.
+- O título do link vem junto quando o app que compartilhou manda.
+
+### Alterado
+- O título dos links aparece mesmo sem repositório configurado, tenta de novo quando falta internet e funciona no YouTube.
+- A busca não diferencia mais acentos e maiúsculas, e aceita várias palavras.
+
+### Corrigido
+- Links do Instagram e do LinkedIn não ficam mais com o título "Instagram" ou "LinkedIn".
+
+## [3.2.0] - 2026-12-23
+
+### Adicionado
+- Botão **Colar**: guarda o link ou o texto que você copiou.
+- Pro: selecionar várias coletas pelo topo, além de segurar uma delas.
+
+### Alterado
+- A tela inicial tem o mesmo desenho em todos os apps da família: busca no topo, lista no meio e dois botões no fim ([ADR 0004](docs/adr/familia/0004-tres-modos-de-uso.md)).
+- Zen: o botão é a nota de voz, como nos outros modos; tocar na última coleta abre.
+
+## [3.1.0] - 2026-12-23
+
+### Alterado
+- Modos com nomes novos: **Zen**, **Minimal** e **Pro**. Cada um tem agora uma estrutura própria, igual em todos os apps da família ([ADR 0004](docs/adr/familia/0004-tres-modos-de-uso.md)).
+- O widget de voz troca o microfone por uma onda sonora.
+- Zen: a última coleta em foco e um botão para abrir.
+- "Nota de voz" passa para o fim da tela e aparece também no Minimal.
+- Coletas novas vão para o repositório com nome no padrão do guia: `2026-12-23_KLIP_youtube-091011-ab12cd34.md`. As já enviadas continuam com o nome que têm.
+- O índice automático lê os dois formatos e passa a se chamar `indice-coletas.md`. Quem já o instalou precisa trocar os arquivos ([como fazer](docs/indice-automatico/README.md)).
+- Arquivos do repositório renomeados pelo guia de nomenclatura, com conferência na CI ([ADR 0012](docs/adr/familia/0012-especificacoes-e-nomes.md)).
+
+## [3.0.0] - 2026-12-23
+
+O app foi reescrito em Kotlin e Jetpack Compose. Coletas, ajustes e vínculo com o repositório continuam os mesmos.
+
+### Adicionado
+- Modo **Ultra minimalista**: só a lista do que você salvou.
+- Escolha de tema: sistema, claro ou escuro.
+- Lixeira em tela própria, com restaurar, excluir de vez e esvaziar.
+- Limpar a busca com um toque e ícone do tipo de cada coleta.
+
+### Alterado
+- Novo ícone: o marcador do Lucide, em uma só cor, no padrão novo da família.
+- Mesma base dos outros apps da família: tema, componentes, ícones Lucide em linha e tela **Ajustes** ([ADRs](docs/adr/familia/README.md)).
+- O modo Completo agora se chama **Avançado**. Quem já o usava continua nele.
+- **Ajustes** é uma tela, e "Salvar e testar" grava o repositório e confere a conexão de uma vez.
+- O widget de voz usa o microfone, o mesmo ícone de voz dos outros apps.
+- Sem sincronização configurada ou com erro, um aviso diz o que fazer.
+
 ## [2.6.0] - 2026-12-23
 
 ### Removido

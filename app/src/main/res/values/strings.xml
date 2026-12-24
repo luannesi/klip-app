@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Klip</string>
+    <string name="salvar_selecao">Salvar no Klip</string>
+    <string name="nota_de_voz">Nota de voz</string>
+    <string name="desc_widget">Toque, fale, e a nota é transcrita e salva.</string>
+</resources>

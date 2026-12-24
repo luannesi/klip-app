@@ -1,7 +1,8 @@
-// Testes em Java puro das regras que não dependem do Android (links, Markdown, sincronização, envio
-// contra um GitHub simulado). As classes continuam no módulo app; aqui elas só são compiladas de novo.
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+// Regras que não dependem do Android: links, Markdown, sincronização e a API do GitHub.
 plugins {
-    `java-library`
+    alias(libs.plugins.kotlin.jvm)
 }
 
 java {
@@ -9,15 +10,12 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-sourceSets {
-    main {
-        java.srcDir("../app/src/main/java")
-        java.include(listOf("Git", "Md", "Sync", "Titulo", "Url").map { "br/luan/coletas/$it.java" })
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
-tasks.withType<JavaCompile> { options.encoding = "UTF-8" }
-
 dependencies {
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit4)
 }
