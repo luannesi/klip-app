@@ -81,7 +81,7 @@ private fun Repositorio(ui: Ui, modelo: Modelo) {
 
     SectionLabel("Repositório no GitHub")
     Column(Modifier.padding(horizontal = Space.screen), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-        Campo(repo, { repo = it }, "Repositório privado", "usuario/coletas")
+        Campo(repo, { repo = it }, "Repositório privado", "usuario/klip-data")
         if (ui.modo.isFull) Campo(branch, { branch = it }, "Branch", "main")
         Campo(token, { token = it }, "Token de acesso", "github_pat_…", secreto = true)
         resultado?.let { (texto, certo) -> InlineNotice(texto, kind = if (certo) NoticeKind.INFO else NoticeKind.WARNING) }

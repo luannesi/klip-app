@@ -20,8 +20,8 @@ android {
         applicationId = "br.luan.coletas"
         minSdk = 30
         targetSdk = 36
-        versionCode = 21
-        versionName = "3.4.0"
+        versionCode = 22
+        versionName = "3.4.1"
         // O reconhecedor de texto traz código nativo: só o dos celulares, para o app não crescer à toa.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
