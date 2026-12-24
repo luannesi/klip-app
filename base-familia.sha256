@@ -25,7 +25,7 @@ a47d565438c5e4f77a128d80bc2a8348d46bfc755da2624082413ef43c611fb0  docs/adr/famil
 99f4db9ea87d275fe3c0267e94c04480f6569d287b3a660273f72176d6edf974  familia/ferramentas/gerar-icone-widget.py
 8c68bef2f793468a261c39ea7f91b091de4b69ad5e71630412700b61c33405ca  familia/ferramentas/gerar-icones.py
 5b9620fffcda6c445651e45655090656928800241ff4824fd566f22c31a657b6  familia/licencas-terceiros.md
-68b6a16f258a7aae58c33a83b319863bdde548663d6251340f181fc42259c7d2  familia/src/main/kotlin/br/luan/familia/AppIcons.kt
+c5ea7c97ece8f108cb0bea8a0df0bf148c75243d4a7babfb94de427dcd7fc92a  familia/src/main/kotlin/br/luan/familia/AppIcons.kt
 4d0458423eb9cc8547a1a998d35ba8d38e4c90cb5f63c737eab18cd3f092620e  familia/src/main/kotlin/br/luan/familia/AppMode.kt
 038be1ecaaa76e53bed8f885e6bb83117e55457baa8569c07f306d3b98605980  familia/src/main/kotlin/br/luan/familia/Components.kt
 63dfde198c62d6f9f96c58ee66a855cf2224743c3fede8298d60844c4ee86c34  familia/src/main/kotlin/br/luan/familia/QuickWidget.kt
