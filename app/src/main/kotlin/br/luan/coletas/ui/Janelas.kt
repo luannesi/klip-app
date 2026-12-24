@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -50,6 +51,7 @@ import br.luan.familia.AppFilterChip
 import br.luan.familia.AppIcons
 import br.luan.familia.AppTopBar
 import br.luan.familia.Familia
+import br.luan.familia.SendTo
 import br.luan.familia.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -69,6 +71,8 @@ sealed interface Janela {
     data class Lido(override val coleta: Coleta) : Janela
 
     data class Etiquetar(override val coleta: Coleta) : Janela
+
+    data class Enviar(override val coleta: Coleta) : Janela
 }
 
 /** Abre o link no navegador ou devolve a janela que mostra o print ou o texto. */
@@ -79,16 +83,18 @@ fun abrir(contexto: Context, c: Coleta): Janela? {
     return null
 }
 
-private fun compartilhar(contexto: Context, c: Coleta) {
-    val envio = Intent(Intent.ACTION_SEND)
+/** Um print vai como imagem, e o texto lido nele serve aos apps que só aceitam texto. Um link leva o título para as listas e notas. */
+@Composable
+private fun Enviar(c: Coleta, fechar: () -> Unit) {
+    val contexto = LocalContext.current
     if (c.imagem != null && c.url == null) {
-        val uri = Imagens.uri(contexto, c.imagem)
-        envio.setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        envio.clipData = ClipData.newRawUri("", uri)
+        val uri = remember(c.id) { Imagens.uri(contexto, c.imagem) }
+        SendTo(c.lido, files = listOf(uri), type = "image/jpeg", onDismiss = fechar)
     } else {
-        envio.setType("text/plain").putExtra(Intent.EXTRA_TEXT, c.url ?: c.texto)
+        val texto = c.url ?: c.texto
+        val comTitulo = listOfNotNull(c.titulo?.takeIf { it.isNotBlank() }, texto).joinToString("\n")
+        SendTo(texto, subject = c.titulo, textFor = { comTitulo }, onDismiss = fechar)
     }
-    contexto.startActivity(Intent.createChooser(envio, "Compartilhar"))
 }
 
 @Composable
@@ -125,6 +131,7 @@ fun Janelas(aberta: Janela?, modelo: Modelo, onExcluir: (Coleta) -> Unit, mudar:
                 fechar,
             ) { modelo.etiquetar(aberta.coleta, it) }
         }
+        is Janela.Enviar -> Enviar(aberta.coleta, fechar)
         is Janela.Nota -> {
             var nota by rememberSaveable(aberta.coleta.id) { mutableStateOf(aberta.coleta.nota.orEmpty()) }
             AppDialog("Nota", fechar, "Salvar", {
@@ -163,10 +170,7 @@ private fun Opcoes(c: Coleta, onExcluir: (Coleta) -> Unit, mudar: (Janela?) -> U
             if (!c.lido.isNullOrBlank()) ActionRow("Texto do print", { mudar(Janela.Lido(c)) }, icon = AppIcons.ScanText)
             ActionRow("Etiquetas", { mudar(Janela.Etiquetar(c)) }, icon = AppIcons.Tag, summary = c.etiquetas)
             ActionRow(if (c.nota.isNullOrBlank()) "Adicionar nota" else "Editar nota", { mudar(Janela.Nota(c)) }, icon = AppIcons.Pencil)
-            ActionRow("Compartilhar", {
-                compartilhar(contexto, c)
-                mudar(null)
-            }, icon = AppIcons.Share2)
+            ActionRow("Compartilhar", { mudar(Janela.Enviar(c)) }, icon = AppIcons.Share2)
             ActionRow("Excluir", {
                 onExcluir(c)
                 mudar(null)
