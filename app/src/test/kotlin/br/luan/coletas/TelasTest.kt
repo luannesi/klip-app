@@ -109,6 +109,11 @@ class TelasTest {
         // Na janela, o campo de texto recebe o foco, e o cursor piscando nunca deixa a tela "parada" para o teste.
         compose.mainClock.autoAdvance = false
         compose.onNodeWithText("Etiquetas").performClick()
+        for (i in 1..200) {
+            if (textos("Nova etiqueta") > 0) break
+            compose.mainClock.advanceTimeByFrame()
+            Thread.sleep(10)
+        }
         compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("Nova etiqueta").assertIsFocused()
         foto("6_etiquetas", janela = true)
