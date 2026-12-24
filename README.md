@@ -33,7 +33,7 @@ Baixe o APK em *Releases*, abra no Android e permita instalar de fontes desconhe
 
 ## Configurar a sincronização
 
-1. Crie um repositório privado no GitHub, por exemplo `usuario/coletas`.
+1. Crie um repositório privado no GitHub, por exemplo `usuario/klip-data`.
 2. Crie um token *fine-grained* com acesso só a ele e a permissão *Contents: Read and write*.
 3. No Klip, abra Ajustes, preencha os dois e toque em **Salvar e testar**.
 
@@ -65,3 +65,7 @@ Para testar no celular sem compilar, baixe o APK em *Releases* › **Versão de 
 - [situacao-projeto.md](situacao-projeto.md): situação e pendências
 - [CHANGELOG.md](CHANGELOG.md): o que mudou em cada versão
 - [docs/assinatura-apk.md](docs/assinatura-apk.md): chave de assinatura e publicação
+
+## Autoria
+
+Luan Nesi, com o Claude (Anthropic) como coautor.

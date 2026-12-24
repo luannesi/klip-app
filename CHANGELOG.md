@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [3.4.1] - 2026-12-24
+
+### Alterado
+- Nome sugerido para o repositório de dados: `klip-data`.
+
 ## [3.4.0] - 2026-12-24
 
 ### Adicionado
