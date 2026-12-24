@@ -58,7 +58,7 @@ fun AjustesScreen(modelo: Modelo, onVoltar: () -> Unit, onLixeira: () -> Unit) {
             }
         }, summary = "Também esconde o app nos recentes")
         if (ui.modo.isFull) {
-            SwitchRow("Buscar o título das páginas", ui.titulos, modelo::titulos, summary = "Acessa cada link salvo, uma vez")
+            SwitchRow("Buscar o título das páginas", ui.titulos, modelo::titulos, summary = "Acessa cada link salvo para saber o nome dele")
         }
         ActionRow(
             "Lixeira",

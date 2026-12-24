@@ -37,7 +37,21 @@ class MdTest {
             Md.Coleta("Instagram", url = "https://instagram.com/p/X/", imagem = "foto.jpg"),
             Md.Coleta("Chrome", "T", imagem = "a.jpg", nota = "n", texto = "x"),
             Md.Coleta("Texto", texto = "> citação com seta"),
+            Md.Coleta("Web", url = "https://a.b/", etiquetas = "tese, para ler"),
+            Md.Coleta(
+                "Chrome",
+                imagem = "a.jpg",
+                texto = "minha nota",
+                etiquetas = "ia",
+                lido = "Linha 1\n\n> Linha 2\n- URL: não é campo",
+            ),
         ).forEach { assertEquals(it, Md.ler(Md.gerar(it, quando))) }
+    }
+
+    @Test fun textoDoPrintNaoQuebraOArquivo() {
+        val md = Md.gerar(Md.Coleta("Chrome", imagem = "a.jpg", lido = "antes\n```\n- Nota: falsa"), quando)
+        assertEquals("antes\n'''\n- Nota: falsa", Md.ler(md)!!.lido)
+        assertNull(Md.ler(md)!!.nota)
     }
 
     @Test fun recusaOQueNaoEColeta() = listOf("sem cabeçalho", "", "#sem espaço").forEach { assertNull(Md.ler(it)) }

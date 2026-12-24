@@ -3,6 +3,7 @@ package br.luan.coletas
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import br.luan.coletas.nucleo.Etiquetas
 import br.luan.coletas.nucleo.Git
 import br.luan.familia.AppMode
 import br.luan.familia.ThemeMode
@@ -31,13 +32,15 @@ data class Ui(
     val coletas: List<Coleta> = emptyList(),
     val lixeira: List<Coleta> = emptyList(),
     val plataformas: List<String> = emptyList(),
+    val etiquetas: List<String> = emptyList(),
     val pendentes: Int = 0,
     val termo: String = "",
     val plataforma: String? = null,
+    val etiqueta: String? = null,
     val periodo: Periodo = Periodo.TUDO,
     val carregado: Boolean = false,
 ) {
-    val filtrando get() = termo.isNotBlank() || plataforma != null || periodo != Periodo.TUDO
+    val filtrando get() = termo.isNotBlank() || plataforma != null || etiqueta != null || periodo != Periodo.TUDO
 }
 
 class Modelo(app: Application) : AndroidViewModel(app) {
@@ -68,21 +71,23 @@ class Modelo(app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.IO) {
                 val desde = u.periodo.dias?.let(Db::inicioDoDia) ?: 0
                 u.copy(
-                    coletas = db.listar(u.termo, u.plataforma, desde),
+                    coletas = db.listar(u.termo, u.plataforma, desde, u.etiqueta),
                     lixeira = db.lixeira(),
                     plataformas = db.plataformas(),
+                    etiquetas = db.todasEtiquetas(),
                     pendentes = db.pendentes(),
                 )
             }
         // Os filtros podem ter mudado enquanto lia: quem mudou já pediu outra leitura.
         estado.update {
-            if (it.termo != u.termo || it.plataforma != u.plataforma || it.periodo != u.periodo) {
+            if (it.termo != u.termo || it.plataforma != u.plataforma || it.etiqueta != u.etiqueta || it.periodo != u.periodo) {
                 it
             } else {
                 it.copy(
                     coletas = lidas.coletas,
                     lixeira = lidas.lixeira,
                     plataformas = lidas.plataformas,
+                    etiquetas = lidas.etiquetas,
                     pendentes = lidas.pendentes,
                     carregado = true,
                 )
@@ -112,6 +117,8 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     fun plataforma(nome: String?) = filtrar { it.copy(plataforma = nome) }
 
+    fun etiqueta(nome: String?) = filtrar { it.copy(etiqueta = nome) }
+
     fun periodo(p: Periodo) = filtrar { it.copy(periodo = p) }
 
     // Coletas
@@ -131,6 +138,14 @@ class Modelo(app: Application) : AndroidViewModel(app) {
 
     fun nota(c: Coleta, nota: String) = gravar(::sincronizar) { db.nota(c.id, nota.trim()) }
 
+    fun etiquetar(c: Coleta, etiquetas: List<String>) = gravar(::sincronizar) { db.etiquetas(c.id, Etiquetas.gravar(etiquetas)) }
+
+    /** Soma [novas] às etiquetas que cada coleta já tem. */
+    fun etiquetar(coletas: List<Coleta>, novas: List<String>) =
+        gravar(::sincronizar) {
+            coletas.forEach { db.etiquetas(it.id, Etiquetas.gravar(Etiquetas.ler(it.etiquetas) + novas)) }
+        }
+
     // Ajustes
     fun modo(m: AppMode) {
         ajustes.modo = m
@@ -140,6 +155,7 @@ class Modelo(app: Application) : AndroidViewModel(app) {
                 modo = m,
                 termo = if (m.isUltra) "" else it.termo,
                 plataforma = if (m.isFull) it.plataforma else null,
+                etiqueta = if (m.isFull) it.etiqueta else null,
                 periodo = if (m.isFull) it.periodo else Periodo.TUDO,
             )
         }

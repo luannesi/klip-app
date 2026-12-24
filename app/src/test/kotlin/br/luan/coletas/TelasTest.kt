@@ -31,6 +31,12 @@ import java.io.File
 class TelasTest {
     @get:Rule val compose = createAndroidComposeRule<Main>()
 
+    init {
+        // Sem internet e sem o reconhecedor do Android nos testes.
+        Completar.titulo = { "Título achado na página" }
+        Leitor.motor = { "Nota fiscal\nReunião de orçamento, 15h" }
+    }
+
     private val modelo get() = androidx.lifecycle.ViewModelProvider(compose.activity)[Modelo::class.java]
 
     private fun esperar(o: String, condicao: () -> Boolean) =
@@ -78,6 +84,33 @@ class TelasTest {
         esperar("seleção") { textos("Selecione") == 1 && textos("Colar") == 0 }
         compose.onNodeWithContentDescription("Cancelar seleção").performClick()
         esperar("fim da seleção") { textos("Colar") == 1 }
+
+        // Um link e um print novos ganham título e texto sozinhos, mesmo sem repositório configurado.
+        val print = File(compose.activity.filesDir, "print_1.jpg")
+        print.outputStream().use { Bitmap.createBitmap(300, 600, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, it) }
+        db.inserir(Coleta(ts = agora + 1000, plataforma = "LinkedIn", url = "https://exemplo.com/a"))
+        db.inserir(Coleta(ts = agora + 2000, plataforma = "Banco", imagem = print.path, etiquetas = "recibos"))
+        Envio.sincronizar(compose.activity)
+        esperar("título automático") { textos("Título achado na página") == 1 }
+        esperar("texto do print") { textos("Nota fiscal Reunião de orçamento, 15h") == 1 }
+        assertEquals("filtro de etiqueta", 1, textos("recibos"))
+        foto("5_titulo_print_etiqueta")
+
+        // A busca acha dentro do print e não diferencia acento.
+        modelo.buscar("orcamento")
+        esperar("só o print") { textos("Título achado na página") == 0 && textos("Print de tela") == 1 }
+        modelo.buscar("")
+        modelo.etiqueta("recibos")
+        esperar("só a etiqueta") { textos("Título achado na página") == 0 && textos("Print de tela") == 1 }
+        compose.onNodeWithText("Print de tela").performClick()
+        esperar("texto nas opções") { textos("Texto do print") == 1 && textos("Etiquetas") == 1 }
+        compose.onNodeWithText("Etiquetas").performClick()
+        esperar("etiquetas") { textos("Nova etiqueta") == 1 }
+        foto("6_etiquetas")
+        compose.onNodeWithText("Salvar").performClick()
+        modelo.etiqueta(null)
+
+        esperar("todas de volta") { textos("Introdução a metaheurísticas") == 1 }
         compose.onNodeWithText("Introdução a metaheurísticas").performClick()
         esperar("opções") { textos("Adicionar nota") == 1 }
     }

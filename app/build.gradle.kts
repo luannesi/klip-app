@@ -20,8 +20,10 @@ android {
         applicationId = "br.luan.coletas"
         minSdk = 30
         targetSdk = 36
-        versionCode = 19
-        versionName = "3.2.0"
+        versionCode = 20
+        versionName = "3.3.0"
+        // O reconhecedor de texto traz código nativo: só o dos celulares, para o app não crescer à toa.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // Chave fixa das versões publicadas, vinda do ambiente (docs/assinatura-apk.md).
@@ -86,6 +88,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(project(":nucleo"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.mlkit.text.recognition)
 
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)

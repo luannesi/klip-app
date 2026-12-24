@@ -5,7 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import androidx.compose.foundation.layout.size
+import br.luan.coletas.nucleo.Etiquetas
 import java.io.File
 import java.util.Calendar
 import java.util.UUID
@@ -23,14 +23,17 @@ data class Coleta(
     val sha: String? = null,
     val excluido: Long = 0,
     val enviado: Boolean = false,
+    val etiquetas: String? = null,
+    /** Texto reconhecido no print. Nulo: ainda não foi lido; vazio: não há texto. */
+    val lido: String? = null,
 )
 
-/** Banco local. O nome, a tabela e a versão são os mesmos das versões em Java: nada muda para quem atualiza. */
-class Db internal constructor(contexto: Context) : SQLiteOpenHelper(contexto, "coletas.db", null, 5) {
+/** Banco local. O nome e a tabela são os mesmos das versões em Java: quem atualiza não perde nada. */
+class Db internal constructor(contexto: Context) : SQLiteOpenHelper(contexto, "coletas.db", null, 6) {
     override fun onCreate(db: SQLiteDatabase) =
         db.execSQL(
             "create table c(id text primary key, ts integer, plataforma text, url text, imagem text, enviado integer default 0, " +
-                "texto text, nota text, titulo text, excluido integer default 0, sha text)",
+                "texto text, nota text, titulo text, excluido integer default 0, sha text, etiquetas text, lido text)",
         )
 
     override fun onUpgrade(db: SQLiteDatabase, antiga: Int, nova: Int) {
@@ -41,6 +44,10 @@ class Db internal constructor(contexto: Context) : SQLiteOpenHelper(contexto, "c
             db.execSQL("alter table c add column excluido integer default 0")
         }
         if (antiga < 5) db.execSQL("alter table c add column sha text")
+        if (antiga < 6) {
+            db.execSQL("alter table c add column etiquetas text")
+            db.execSQL("alter table c add column lido text")
+        }
     }
 
     fun inserir(c: Coleta) {
@@ -55,6 +62,8 @@ class Db internal constructor(contexto: Context) : SQLiteOpenHelper(contexto, "c
         v.put("titulo", c.titulo)
         v.put("sha", c.sha)
         v.put("enviado", c.enviado)
+        v.put("etiquetas", c.etiquetas)
+        v.put("lido", c.lido)
         writableDatabase.insertOrThrow("c", null, v)
     }
 
@@ -76,10 +85,12 @@ class Db internal constructor(contexto: Context) : SQLiteOpenHelper(contexto, "c
             titulo = getString(8),
             excluido = getLong(9),
             sha = getString(10),
+            etiquetas = getString(11),
+            lido = getString(12),
         )
 
     /** Coletas visíveis, das mais novas para as mais antigas. */
-    fun listar(termo: String = "", plataforma: String? = null, desde: Long = 0): List<Coleta> {
+    fun listar(termo: String = "", plataforma: String? = null, desde: Long = 0, etiqueta: String? = null): List<Coleta> {
         val onde = mutableListOf("excluido=0")
         val args = mutableListOf<String>()
         if (plataforma != null) {
@@ -90,19 +101,16 @@ class Db internal constructor(contexto: Context) : SQLiteOpenHelper(contexto, "c
             onde += "ts>=?"
             args += desde.toString()
         }
-        if (termo.isNotBlank()) {
-            val q =
-                "%" +
-                    termo
-                        .trim()
-                        .replace("\\", "\\\\")
-                        .replace("%", "\\%")
-                        .replace("_", "\\_") + "%"
-            onde += BUSCAVEIS.joinToString(" or ", "(", ")") { "$it like ? escape '\\'" }
-            repeat(BUSCAVEIS.size) { args += q }
+        val palavras = Etiquetas.simples(termo).split(' ').filter { it.isNotEmpty() }
+        // Acentos e maiúsculas não fazem diferença, o que o SQLite não sabe comparar: o texto é conferido aqui.
+        return consulta(onde.joinToString(" and "), args, "ts desc").filter { c ->
+            (etiqueta == null || Etiquetas.tem(c.etiquetas, etiqueta)) &&
+                (palavras.isEmpty() || c.buscavel().let { texto -> palavras.all { it in texto } })
         }
-        return consulta(onde.joinToString(" and "), args, "ts desc")
     }
+
+    private fun Coleta.buscavel() =
+        Etiquetas.simples(listOfNotNull(plataforma, url, texto, nota, titulo, etiquetas, lido).joinToString("\n"))
 
     fun lixeira(): List<Coleta> = consulta("excluido>1", ordem = "excluido desc")
 
@@ -142,14 +150,48 @@ class Db internal constructor(contexto: Context) : SQLiteOpenHelper(contexto, "c
 
     fun sha(id: String, sha: String?) = mudar(id, "sha" to sha)
 
-    fun titulo(id: String, titulo: String) = mudar(id, "titulo" to titulo)
+    /** O título achado também vai para o arquivo no repositório. Vazio: a página não tem um que sirva, e não tenta de novo. */
+    fun titulo(id: String, titulo: String) =
+        if (titulo.isEmpty()) mudar(id, "titulo" to "") else mudar(id, "titulo" to titulo, "enviado" to 0)
+
+    /** Só para a busca: não reenvia o que já está no repositório. */
+    fun lido(id: String, texto: String) = mudar(id, "lido" to texto)
+
+    fun etiquetas(id: String, etiquetas: String?) = mudar(id, "etiquetas" to etiquetas, "enviado" to 0)
+
+    /** Etiquetas em uso, em ordem alfabética. */
+    fun todasEtiquetas(): List<String> =
+        readableDatabase.rawQuery("select etiquetas from c where excluido=0 and etiquetas is not null", null).use { c ->
+            Etiquetas
+                .ler(buildList { while (c.moveToNext()) add(c.getString(0)) }.joinToString(","))
+                .sortedBy(Etiquetas::simples)
+        }
+
+    fun semTitulo(limite: Int): List<Coleta> =
+        consulta("excluido=0 and url is not null and titulo is null", ordem = "ts desc limit $limite")
+
+    /** Prints ainda não lidos. [novos]: só os que ainda não foram para o repositório. */
+    fun semLeitura(limite: Int, novos: Boolean): List<Coleta> =
+        consulta(
+            "excluido=0 and imagem is not null and lido is null" + if (novos) " and enviado=0" else "",
+            ordem = "ts desc limit $limite",
+        )
 
     /** A nota deixa a coleta pendente: o arquivo no repositório é atualizado no próximo envio. */
     fun nota(id: String, nota: String) = mudar(id, "nota" to nota, "enviado" to 0)
 
     /** Aplica uma edição feita no GitHub. */
     fun aplicarRemoto(c: Coleta, sha: String) =
-        mudar(c.id, "titulo" to c.titulo, "url" to c.url, "texto" to c.texto, "nota" to c.nota, "enviado" to 1, "sha" to sha)
+        mudar(
+            c.id,
+            "titulo" to c.titulo,
+            "url" to c.url,
+            "texto" to c.texto,
+            "nota" to c.nota,
+            "etiquetas" to c.etiquetas,
+            "enviado" to 1,
+            "sha" to sha,
+        )
 
     /** Apagada no GitHub: vai para a lixeira daqui, sem sha, para não tentar apagar de novo lá. */
     fun removidaRemotamente(id: String) = mudar(id, "excluido" to System.currentTimeMillis(), "sha" to null, "enviado" to 1)
@@ -184,8 +226,7 @@ class Db internal constructor(contexto: Context) : SQLiteOpenHelper(contexto, "c
 
     companion object {
         private val COLUNAS =
-            arrayOf("id", "ts", "plataforma", "url", "imagem", "enviado", "texto", "nota", "titulo", "excluido", "sha")
-        private val BUSCAVEIS = listOf("plataforma", "url", "texto", "nota", "titulo")
+            arrayOf("id", "ts", "plataforma", "url", "imagem", "enviado", "texto", "nota", "titulo", "excluido", "sha", "etiquetas", "lido")
         private var unico: Db? = null
 
         fun de(contexto: Context): Db = synchronized(this) { unico ?: Db(contexto.applicationContext).also { unico = it } }

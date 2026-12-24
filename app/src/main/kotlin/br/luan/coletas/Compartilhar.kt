@@ -11,6 +11,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.widget.Toast
 import androidx.core.content.IntentCompat
+import br.luan.coletas.nucleo.Titulo
 import br.luan.coletas.nucleo.Url
 import kotlin.concurrent.thread
 
@@ -47,7 +48,10 @@ open class Compartilhar : Activity() {
                     val selecao = pedido.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
                     val bruto = (selecao ?: pedido.getStringExtra(Intent.EXTRA_TEXT)).orEmpty().trim()
                     if (bruto.isEmpty()) return "Nada para salvar"
-                    texto(bruto, origem, ehSelecao = selecao != null)
+                    val coleta = texto(bruto, origem, ehSelecao = selecao != null)
+                    // O navegador e vários apps já mandam o título junto com o link.
+                    val assunto = pedido.getStringExtra(Intent.EXTRA_SUBJECT) ?: pedido.getStringExtra(Intent.EXTRA_TITLE)
+                    if (coleta.url == null) coleta else coleta.copy(titulo = Titulo.limpar(assunto))
                 }
             return guardar(c, coleta)
         }

@@ -10,7 +10,6 @@ import br.luan.coletas.nucleo.Git
 import br.luan.coletas.nucleo.Md
 import br.luan.coletas.nucleo.Nomes
 import br.luan.coletas.nucleo.Sync
-import br.luan.coletas.nucleo.Titulo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +23,13 @@ import java.util.concurrent.Executors
 
 /** Sincronização nos dois sentidos com o repositório, uma rodada por vez. */
 object Envio {
-    data class Estado(val ocupado: Boolean = false, val erro: String = "", val resumo: String = "", val ultima: Long = 0)
+    data class Estado(
+        val ocupado: Boolean = false,
+        val erro: String = "",
+        val resumo: String = "",
+        val ultima: Long = 0,
+        val completadas: Int = 0,
+    )
 
     private const val LIMITE_IMPORTAR = 60
     private const val ID_TAREFA = 1
@@ -36,6 +41,7 @@ object Envio {
     fun sincronizar(contexto: Context, emTarefa: Boolean = false, fim: (repetir: Boolean) -> Unit = {}) {
         val c = contexto.applicationContext
         fila.execute {
+            if (Completar.novas(c)) atual.update { it.copy(completadas = it.completadas + 1) }
             val repetir = Ajustes(c).sincronizacao?.let { rodada(c, it) } ?: false
             if (!emTarefa) {
                 if (repetir) {
@@ -45,6 +51,7 @@ object Envio {
                 }
             }
             fim(repetir)
+            if (Completar.antigas(c)) atual.update { it.copy(completadas = it.completadas + 1) }
         }
     }
 
@@ -55,7 +62,7 @@ object Envio {
             val git = Git(config)
             git.testar()
             val resumo = Rodada(c, git).executar()
-            atual.value = Estado(resumo = resumo, ultima = System.currentTimeMillis())
+            atual.update { it.copy(ocupado = false, erro = "", resumo = resumo, ultima = System.currentTimeMillis()) }
             false
         } catch (e: ErroPermanente) {
             atual.update { it.copy(ocupado = false, erro = e.message.orEmpty()) }
@@ -93,7 +100,7 @@ object Envio {
     internal fun gerarMd(c: Coleta, base: String): ByteArray {
         val quando = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US).format(Date(c.ts))
         val imagem = c.imagem?.let { base.substringAfterLast('/') + ".jpg" }
-        return Md.gerar(Md.Coleta(c.plataforma, c.titulo, c.url, imagem, c.nota, c.texto), quando).toByteArray()
+        return Md.gerar(Md.Coleta(c.plataforma, c.titulo, c.url, imagem, c.nota, c.texto, c.etiquetas, c.lido), quando).toByteArray()
     }
 
     /** Uma rodada completa: compara o app com o repositório e aplica o que mudou, nos dois sentidos. */
@@ -101,7 +108,6 @@ object Envio {
         private val db = Db.de(contexto)
         private val arvore = git.arvore()
         private val remoto = arvore.blobs
-        private val buscarTitulo = Ajustes(contexto).titulos
         private val n = Contagem()
 
         fun executar(): String {
@@ -116,20 +122,12 @@ object Envio {
             return n.texto()
         }
 
-        private fun tratar(original: Coleta) {
-            var c = original
+        private fun tratar(c: Coleta) {
             val base = caminhoBase(c, remoto)
             val md = "$base.md"
             val sha = remoto[md]
             val naLixeira = c.excluido > 0
-            var local: String? = null
-            if (!naLixeira) {
-                if (buscarTitulo && c.url != null && c.titulo == null && (!c.enviado || sha == null)) {
-                    c = c.copy(titulo = c.url?.let { Titulo.buscar(it) }.orEmpty())
-                    db.titulo(c.id, c.titulo.orEmpty())
-                }
-                local = Sync.blobSha(gerarMd(c, base))
-            }
+            val local = if (naLixeira) null else Sync.blobSha(gerarMd(c, base))
             var acao = Sync.decidir(naLixeira, !c.enviado, sha, c.sha, local)
             // Lista parcial do GitHub: não dá para concluir que o arquivo foi apagado.
             if (arvore.incompleta && sha == null && c.sha != null) acao = Sync.Acao.NADA
@@ -144,7 +142,11 @@ object Envio {
                 Sync.Acao.MARCAR_SINCRONIZADO -> db.enviada(c.id, sha)
                 Sync.Acao.BAIXAR_EDICAO ->
                     Md.ler(git.baixar(md).decodeToString())?.let {
-                        db.aplicarRemoto(c.copy(titulo = it.titulo, url = it.url, texto = it.texto, nota = it.nota), sha!!)
+                        db.aplicarRemoto(
+                            // Título apagado no GitHub fica vazio, e não é buscado de novo.
+                            c.copy(titulo = it.titulo.orEmpty(), url = it.url, texto = it.texto, nota = it.nota, etiquetas = it.etiquetas),
+                            sha!!,
+                        )
                         n.editadas++
                     }
                 Sync.Acao.REMOVER_LOCAL -> {
@@ -211,6 +213,8 @@ object Envio {
                     titulo = lida.titulo,
                     sha = remoto[caminho],
                     enviado = true,
+                    etiquetas = lida.etiquetas,
+                    lido = lida.lido,
                 ),
             )
             return true

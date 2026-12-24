@@ -7,6 +7,8 @@ App Android que guarda links, prints, textos e notas de voz do celular em um rep
 - **Compartilhar → Klip**, em qualquer app: links, imagens (inclusive prints) e textos. No Chrome, compartilhar um trecho selecionado leva o texto e o link juntos.
 - **Salvar no Klip**, no menu de seleção: guarda só o trecho selecionado.
 - Widget **Nota de voz**: um toque, e a fala vira texto salvo.
+- **Título dos links** e **texto dos prints** lidos sozinhos: a busca encontra palavras dentro das imagens. A leitura é feita no celular.
+- **Etiquetas** para separar por projeto ou assunto.
 - Lista por dia, com busca, filtros e notas. Arrastar para a esquerda exclui, com Desfazer; a lixeira guarda por 30 dias.
 - Sincronização nos dois sentidos: editar ou apagar no GitHub também muda no celular.
 - Privacidade: não usa Acessibilidade, só recebe o que você compartilha e pode pedir a tela de bloqueio para abrir.
@@ -17,7 +19,7 @@ Instalação nova começa no **Minimal**. A troca fica em Ajustes e não apaga n
 
 | | Zen | Minimal | Pro |
 |---|---|---|---|
-| Tela inicial | A última coleta | Busca e coletas por dia | Mais filtros por período e origem |
+| Tela inicial | A última coleta | Busca e coletas por dia | Mais filtros por período, etiqueta e origem |
 | Botões | Nota de voz | Colar e Nota de voz | Colar e Nota de voz |
 | No topo | Ajustes | Ajustes | Selecionar várias e Ajustes |
 | Tocar em uma coleta | Abre | Abre | Mostra as opções |

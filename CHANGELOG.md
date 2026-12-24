@@ -2,6 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [versionamento semântico](https://semver.org/lang/pt-BR/).
 
+## [3.3.0] - 2026-12-24
+
+### Adicionado
+- **Busca dentro dos prints:** o texto das imagens é lido no próprio celular. A linha mostra o trecho achado, e "Texto do print" permite copiar.
+- **Etiquetas:** em uma coleta pelas opções, ou em várias de uma vez no Pro. No Pro, também filtram a lista.
+- O título do link vem junto quando o app que compartilhou manda.
+
+### Alterado
+- O título dos links aparece mesmo sem repositório configurado, tenta de novo quando falta internet e funciona no YouTube.
+- A busca não diferencia mais acentos e maiúsculas, e aceita várias palavras.
+
+### Corrigido
+- Links do Instagram e do LinkedIn não ficam mais com o título "Instagram" ou "LinkedIn".
+
 ## [3.2.0] - 2026-12-23
 
 ### Adicionado

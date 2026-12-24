@@ -1,12 +1,15 @@
 package br.luan.coletas.ui
 
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -36,11 +39,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.luan.coletas.Coleta
 import br.luan.coletas.Imagens
 import br.luan.coletas.Modelo
+import br.luan.coletas.nucleo.Etiquetas
 import br.luan.familia.ActionRow
 import br.luan.familia.AppDialog
+import br.luan.familia.AppFilterChip
 import br.luan.familia.AppIcons
 import br.luan.familia.AppTopBar
 import br.luan.familia.Familia
@@ -59,6 +65,10 @@ sealed interface Janela {
     data class Nota(override val coleta: Coleta) : Janela
 
     data class Print(override val coleta: Coleta) : Janela
+
+    data class Lido(override val coleta: Coleta) : Janela
+
+    data class Etiquetar(override val coleta: Coleta) : Janela
 }
 
 /** Abre o link no navegador ou devolve a janela que mostra o print ou o texto. */
@@ -94,6 +104,27 @@ fun Janelas(aberta: Janela?, modelo: Modelo, onExcluir: (Coleta) -> Unit, mudar:
                     Text(aberta.coleta.texto.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = Familia.tokens.text)
                 }
             }
+        is Janela.Lido -> {
+            val contexto = LocalContext.current
+            AppDialog("Texto do print", fechar, "Copiar", {
+                val area = contexto.getSystemService(ClipboardManager::class.java)
+                area.setPrimaryClip(ClipData.newPlainText("Texto do print", aberta.coleta.lido))
+                fechar()
+            }, dismiss = "Fechar") {
+                SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(aberta.coleta.lido.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = Familia.tokens.text)
+                }
+            }
+        }
+        is Janela.Etiquetar -> {
+            val ui by modelo.ui.collectAsStateWithLifecycle()
+            JanelaEtiquetas(
+                "Etiquetas",
+                Etiquetas.ler(aberta.coleta.etiquetas),
+                ui.etiquetas,
+                fechar,
+            ) { modelo.etiquetar(aberta.coleta, it) }
+        }
         is Janela.Nota -> {
             var nota by rememberSaveable(aberta.coleta.id) { mutableStateOf(aberta.coleta.nota.orEmpty()) }
             AppDialog("Nota", fechar, "Salvar", {
@@ -129,6 +160,8 @@ private fun Opcoes(c: Coleta, onExcluir: (Coleta) -> Unit, mudar: (Janela?) -> U
             if (c.url != null) ActionRow("Abrir link", { mudar(abrir(contexto, c)) }, icon = AppIcons.ExternalLink)
             if (c.imagem != null) ActionRow("Ver print", { mudar(Janela.Print(c)) }, icon = AppIcons.Image)
             if (c.texto != null) ActionRow("Ver texto", { mudar(Janela.Texto(c)) }, icon = AppIcons.Text)
+            if (!c.lido.isNullOrBlank()) ActionRow("Texto do print", { mudar(Janela.Lido(c)) }, icon = AppIcons.ScanText)
+            ActionRow("Etiquetas", { mudar(Janela.Etiquetar(c)) }, icon = AppIcons.Tag, summary = c.etiquetas)
             ActionRow(if (c.nota.isNullOrBlank()) "Adicionar nota" else "Editar nota", { mudar(Janela.Nota(c)) }, icon = AppIcons.Pencil)
             ActionRow("Compartilhar", {
                 compartilhar(contexto, c)
@@ -138,6 +171,40 @@ private fun Opcoes(c: Coleta, onExcluir: (Coleta) -> Unit, mudar: (Janela?) -> U
                 onExcluir(c)
                 mudar(null)
             }, icon = AppIcons.Trash2, danger = true)
+        }
+    }
+}
+
+/** Escolhe entre as etiquetas em uso ou digita novas, separadas por vírgula. */
+@Composable
+internal fun JanelaEtiquetas(
+    titulo: String,
+    atuais: List<String>,
+    emUso: List<String>,
+    fechar: () -> Unit,
+    salvar: (List<String>) -> Unit,
+) {
+    var escolhidas by rememberSaveable { mutableStateOf(atuais) }
+    var novas by rememberSaveable { mutableStateOf("") }
+    AppDialog(titulo, fechar, "Salvar", {
+        salvar(escolhidas + Etiquetas.ler(novas))
+        fechar()
+    }) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+                (atuais + emUso).distinctBy(Etiquetas::simples).forEach { e ->
+                    AppFilterChip(e in escolhidas, e, { escolhidas = if (e in escolhidas) escolhidas - e else escolhidas + e })
+                }
+            }
+            OutlinedTextField(
+                value = novas,
+                onValueChange = { novas = it },
+                label = { Text("Nova etiqueta") },
+                placeholder = { Text("tese, para ler") },
+                singleLine = true,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth().padding(top = Space.s),
+            )
         }
     }
 }

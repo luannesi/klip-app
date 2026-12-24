@@ -81,6 +81,7 @@ fun ListaScreen(modelo: Modelo, onAjustes: () -> Unit) {
     // No Zen, a lista é uma segunda tela, aberta pelo link.
     var todas by rememberSaveable { mutableStateOf(false) }
     val zen = ui.modo.isUltra
+    var etiquetando by rememberSaveable { mutableStateOf(false) }
     var selecionando by rememberSaveable { mutableStateOf(false) }
 
     fun cancelarSelecao() {
@@ -168,6 +169,7 @@ fun ListaScreen(modelo: Modelo, onAjustes: () -> Unit) {
                                 ) {
                                     IconAction(AppIcons.Check, "Selecionar todas", { selecao = ui.coletas.map { it.id } })
                                     if (marcadas.isNotEmpty()) {
+                                        IconAction(AppIcons.Tag, "Etiquetar selecionadas", { etiquetando = true })
                                         IconAction(AppIcons.Trash2, "Excluir selecionadas", { excluir(marcadas) })
                                     }
                                 }
@@ -178,6 +180,12 @@ fun ListaScreen(modelo: Modelo, onAjustes: () -> Unit) {
             ) { lista(Modifier.weight(1f)) }
     }
 
+    if (etiquetando) {
+        JanelaEtiquetas("Etiquetar ${marcadas.size}", emptyList(), ui.etiquetas, { etiquetando = false }) {
+            modelo.etiquetar(marcadas, it)
+            cancelarSelecao()
+        }
+    }
     Janelas(aberta, modelo, onExcluir = { excluir(listOf(it)) }) { aberta = it }
 }
 
@@ -269,7 +277,15 @@ private fun Filtros(ui: Ui, modelo: Modelo) {
             }
         }
     }
-    AppFilterChip(ui.plataforma == null, "Todas", { modelo.plataforma(null) })
+    AppFilterChip(ui.plataforma == null && ui.etiqueta == null, "Todas", {
+        modelo.plataforma(null)
+        modelo.etiqueta(null)
+    })
+    // A escolhida continua na linha mesmo se a última coleta com ela for excluída.
+    (ui.etiquetas + listOfNotNull(ui.etiqueta)).distinct().forEach { e ->
+        val escolhida = ui.etiqueta == e
+        AppFilterChip(escolhida, e, { modelo.etiqueta(if (escolhida) null else e) }, leading = { LineIcon(AppIcons.Tag, null) })
+    }
     ui.plataformas.forEach { p -> AppFilterChip(ui.plataforma == p, p, { modelo.plataforma(p) }) }
 }
 
@@ -290,7 +306,7 @@ private fun Lista(ui: Ui, selecao: List<String>?, onTocar: (Coleta) -> Unit, onS
             item(dia) { SectionLabel(dia) }
             items(coletas, key = { it.id }) { c ->
                 Deslizavel(ativo = selecao == null, onExcluir = { onExcluir(c) }) {
-                    Linha(c, selecao?.contains(c.id), { onTocar(c) }, { onSegurar(c) })
+                    Linha(c, selecao?.contains(c.id), ui.termo, { onTocar(c) }, { onSegurar(c) })
                 }
             }
         }
