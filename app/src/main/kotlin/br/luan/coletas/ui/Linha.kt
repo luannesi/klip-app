@@ -30,12 +30,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.luan.coletas.Coleta
 import br.luan.coletas.Imagens
-import br.luan.coletas.nucleo.Etiquetas
 import br.luan.familia.AppIcons
 import br.luan.familia.Familia
 import br.luan.familia.LineIcon
 import br.luan.familia.Space
 import br.luan.familia.ThinDivider
+import br.luan.familia.excerpt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -64,17 +64,6 @@ val Coleta.resumo: String
         }
     }
 
-/** O começo do texto do print ou, na busca, o pedaço em que a palavra aparece. */
-internal fun trecho(lido: String?, termo: String): String? {
-    val texto = lido?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
-    if (texto.isEmpty()) return null
-    val palavra = Etiquetas.simples(termo.trim()).substringBefore(' ')
-    // Letra acentuada precomposta vira uma só: as posições nos dois textos são as mesmas.
-    val em = if (palavra.isEmpty()) 0 else Etiquetas.simples(texto).indexOf(palavra).coerceAtLeast(0)
-    val inicio = if (em < 40) 0 else texto.lastIndexOf(' ', em - 20).coerceAtLeast(0)
-    return (if (inicio > 0) "…" else "") + texto.substring(inicio).trim().take(160)
-}
-
 /** Uma coleta na lista. [marcada] é nulo fora da seleção. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -100,7 +89,7 @@ fun Linha(c: Coleta, marcada: Boolean?, termo: String, onTocar: () -> Unit, onSe
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val trecho = trecho(c.lido, termo)
+                val trecho = excerpt(c.lido, termo)
                 if (trecho != null) {
                     Text(
                         trecho,
