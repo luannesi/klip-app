@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -106,20 +105,14 @@ class TelasTest {
         esperar("só a etiqueta") { textos("Título achado na página") == 0 && textos("Print de tela") == 1 }
         compose.onNodeWithText("Print de tela").performClick()
         esperar("texto nas opções") { textos("Texto do print") == 1 && textos("Etiquetas") == 1 }
-        // Na janela, o campo de texto recebe o foco, e o cursor piscando nunca deixa a tela "parada" para o teste.
-        compose.mainClock.autoAdvance = false
-        compose.onNodeWithText("Etiquetas").performClick()
-        for (i in 1..200) {
-            if (textos("Nova etiqueta") > 0) break
-            compose.mainClock.advanceTimeByFrame()
-            Thread.sleep(10)
-        }
-        compose.mainClock.advanceTimeBy(1_000)
-        compose.onNodeWithText("Nova etiqueta").assertIsFocused()
-        foto("6_etiquetas", janela = true)
-        compose.onNodeWithText("Salvar").performClick()
-        compose.mainClock.advanceTimeBy(1_000)
-        compose.mainClock.autoAdvance = true
+        foto("6_opcoes_do_print", janela = true)
+        compose.onNodeWithText("Texto do print").performClick()
+        esperar("texto do print aberto") { textos("Fechar") == 1 }
+        foto("7_texto_do_print", janela = true)
+        compose.onNodeWithText("Fechar").performClick()
+        val doPrint = db.listar(plataforma = "Banco").single()
+        modelo.etiquetar(doPrint, listOf("recibos", "imposto"))
+        esperar("etiqueta nova no filtro") { textos("imposto") == 1 }
         modelo.etiqueta(null)
 
         esperar("todas de volta") { textos("Introdução a metaheurísticas") == 1 }

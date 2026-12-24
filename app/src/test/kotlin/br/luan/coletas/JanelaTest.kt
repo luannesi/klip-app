@@ -1,15 +1,15 @@
 package br.luan.coletas
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import br.luan.coletas.ui.JanelaEtiquetas
-import br.luan.familia.AppDialog
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import br.luan.coletas.ui.CamposEtiquetas
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,25 +23,19 @@ import org.robolectric.annotation.GraphicsMode
 class JanelaTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun parar(nome: String, conteudo: @Composable () -> Unit) {
-        compose.setContent(conteudo)
-        compose.waitForIdle()
-        println("PAROU $nome")
-    }
-
-    @Test fun a_soCampo() = parar("campo") { AppDialog("t", {}, "ok", {}) { OutlinedTextField("", {}) } }
-
-    @Test fun b_campoComRotulo() = parar("rotulo") { AppDialog("t", {}, "ok", {}) { OutlinedTextField("", {}, label = { Text("r") }) } }
-
-    @Test fun c_rolagem() =
-        parar("rolagem") {
-            AppDialog("t", {}, "ok", {}) { Column(Modifier.verticalScroll(rememberScrollState())) { OutlinedTextField("", {}) } }
+    @Test fun marcaDesmarcaEDigita() {
+        var escolhidas by mutableStateOf(listOf("recibos"))
+        var novas by mutableStateOf("")
+        compose.setContent {
+            CamposEtiquetas(listOf("recibos"), listOf("Recibos", "tese"), escolhidas, { escolhidas = it }, novas, { novas = it })
         }
-
-    @Test fun d_semCampo() =
-        parar("sem campo") { AppDialog("t", {}, "ok", {}) { Column(Modifier.verticalScroll(rememberScrollState())) { Text("x") } } }
-
-    @Test fun e_inteira() = parar("inteira") { JanelaEtiquetas("t", listOf("recibos"), listOf("recibos"), {}) {} }
-
-    @Test fun f_foraDaJanela() = parar("fora") { OutlinedTextField("", {}, label = { Text("r") }) }
+        compose.onNodeWithText("Recibos").assertDoesNotExist()
+        compose.onNodeWithText("tese").performClick()
+        compose.onNodeWithText("recibos").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("ler depois")
+        compose.runOnIdle {
+            assertEquals(listOf("tese"), escolhidas)
+            assertEquals("ler depois", novas)
+        }
+    }
 }

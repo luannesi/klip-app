@@ -189,23 +189,34 @@ internal fun JanelaEtiquetas(
     AppDialog(titulo, fechar, "Salvar", {
         salvar(escolhidas + Etiquetas.ler(novas))
         fechar()
-    }) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                (atuais + emUso).distinctBy(Etiquetas::simples).forEach { e ->
-                    AppFilterChip(e in escolhidas, e, { escolhidas = if (e in escolhidas) escolhidas - e else escolhidas + e })
-                }
+    }) { CamposEtiquetas(atuais, emUso, escolhidas, { escolhidas = it }, novas, { novas = it }) }
+}
+
+/** Fora da janela para ter teste: o simulador trava com um campo de texto dentro de uma janela. */
+@Composable
+internal fun CamposEtiquetas(
+    atuais: List<String>,
+    emUso: List<String>,
+    escolhidas: List<String>,
+    escolher: (List<String>) -> Unit,
+    novas: String,
+    digitar: (String) -> Unit,
+) {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
+            (atuais + emUso).distinctBy(Etiquetas::simples).forEach { e ->
+                AppFilterChip(e in escolhidas, e, { escolher(if (e in escolhidas) escolhidas - e else escolhidas + e) })
             }
-            OutlinedTextField(
-                value = novas,
-                onValueChange = { novas = it },
-                label = { Text("Nova etiqueta") },
-                placeholder = { Text("tese, para ler") },
-                singleLine = true,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.fillMaxWidth().padding(top = Space.s),
-            )
         }
+        OutlinedTextField(
+            value = novas,
+            onValueChange = digitar,
+            label = { Text("Nova etiqueta") },
+            placeholder = { Text("tese, para ler") },
+            singleLine = true,
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth().padding(top = Space.s),
+        )
     }
 }
 
