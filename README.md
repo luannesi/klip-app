@@ -1,71 +1,73 @@
 # Klip
 
-App Android que guarda links, prints, textos e notas de voz do celular em um repositório Git privado, pela API do GitHub. Kotlin e Jetpack Compose.
+Android app that saves links, screenshots, text, and voice notes from your phone to a private Git repository through the GitHub API. Written in Kotlin and Jetpack Compose.
 
-## Funções
+**[Download the APK](https://github.com/luannesi/klip-app/releases/latest/download/klip.apk)** · [All releases](https://github.com/luannesi/klip-app/releases)
 
-- **Compartilhar → Klip**, em qualquer app: links, imagens (inclusive prints) e textos. No Chrome, compartilhar um trecho selecionado leva o texto e o link juntos.
-- **Salvar no Klip**, no menu de seleção: guarda só o trecho selecionado.
-- Widget **Nota de voz**: um toque, e a fala vira texto salvo.
-- **Título dos links** e **texto dos prints** lidos sozinhos: a busca encontra palavras dentro das imagens. A leitura é feita no celular.
-- **Etiquetas** para separar por projeto ou assunto.
-- Lista por dia, com busca, filtros e notas. Arrastar para a esquerda exclui, com Desfazer; a lixeira guarda por 30 dias.
-- Sincronização nos dois sentidos: editar ou apagar no GitHub também muda no celular.
-- Privacidade: não usa Acessibilidade, só recebe o que você compartilha e pode pedir a tela de bloqueio para abrir.
+The user interface is in Brazilian Portuguese. Labels are quoted below as they appear in the app, with a translation.
 
-## Modos de uso
+## Features
 
-Instalação nova começa no **Minimal**. A troca fica em Ajustes e não apaga nada.
+- **Compartilhar → Klip** (Share → Klip), from any app: links, images (including screenshots), and text. In Chrome, sharing a selected passage sends the text together with the link.
+- **Salvar no Klip** (Save to Klip), in the text selection menu: saves only the selected passage.
+- **Nota de voz** (Voice note) widget: one tap, and speech becomes saved text.
+- **Link titles** and **screenshot text** are read automatically, so search finds words inside images. Recognition runs on the phone.
+- **Tags** to organize by project or subject.
+- A list by day, with search, filters, and notes. Swiping left deletes, with Undo; the trash keeps items for 30 days.
+- Two-way sync: editing or deleting on GitHub also changes the phone.
+- Privacy: no Accessibility service, only receives what you share, and can require the lock screen to open.
+
+## Usage modes
+
+New installs start in **Minimal**. Switch modes in **Ajustes** (Settings); switching erases nothing.
 
 | | Zen | Minimal | Pro |
 |---|---|---|---|
-| Tela inicial | A última coleta | Busca e coletas por dia | Mais filtros por período, etiqueta e origem |
-| Botões | Nota de voz | Colar e Nota de voz | Colar e Nota de voz |
-| No topo | Ajustes | Ajustes | Selecionar várias e Ajustes |
-| Tocar em uma coleta | Abre | Abre | Mostra as opções |
-| Segurar uma coleta | Mostra as opções | Mostra as opções | Seleciona várias |
+| Home screen | The latest capture | Search and captures by day | Plus filters by period, tag, and source |
+| Buttons | Voice note | Paste and Voice note | Paste and Voice note |
+| Top bar | Settings | Settings | Select several, and Settings |
+| Tap a capture | Opens it | Opens it | Shows the options |
+| Long-press a capture | Shows the options | Shows the options | Selects several |
 
-Compartilhar, "Salvar no Klip" e o widget funcionam em todos os modos.
+Sharing, "Salvar no Klip", and the widget work in every mode.
 
-## Instalar
+## Install
 
-Baixe o APK em *Releases*, abra no Android e permita instalar de fontes desconhecidas.
+Download the APK above, open it on Android, and allow installing from this source.
 
-## Configurar a sincronização
+## Set up sync
 
-1. Crie um repositório privado no GitHub, por exemplo `usuario/klip-data`.
-2. Crie um token *fine-grained* com acesso só a ele e a permissão *Contents: Read and write*.
-3. No Klip, abra Ajustes, preencha os dois e toque em **Salvar e testar**.
+1. [Create a private repository](https://github.com/new?name=klip-data&visibility=private) on GitHub, for example `your-user/klip-data`.
+2. [Create a fine-grained token](https://github.com/settings/personal-access-tokens/new?name=klip-data&contents=write) with access to that repository only and the *Contents: Read and write* permission.
+3. In Klip, open **Ajustes**, fill in both, and tap **Salvar e testar** (Save and test).
 
-O token fica apenas no celular. O app recusa repositório público.
+The token stays only on the phone. The app refuses public repositories.
 
-## Estrutura
+## Structure
 
 ```
-nucleo/    Kotlin puro, testável sem Android: links, Markdown, regras de sincronização e API do GitHub
-app/       banco (Db), preferências (Ajustes), sincronização (Envio), entradas (Compartilhar, NotaVoz, VozWidget) e telas (ui)
-familia/   tema, componentes, ícones e modos, iguais em todos os apps
+nucleo/    pure Kotlin, testable without Android: links, Markdown, sync rules, and GitHub API
+app/       database (Db), preferences (Ajustes), sync (Envio), entry points (Compartilhar, NotaVoz, VozWidget), and screens (ui)
+familia/   theme, components, icons, and modes, identical in every app of the family
 ```
 
-## Desenvolvimento
+## Development
 
-JDK 21 e Android SDK. Kotlin e Jetpack Compose, com a mesma base dos outros apps da família.
+JDK 21 and the Android SDK. Kotlin and Jetpack Compose, on the same base as the family's other apps.
 
 ```bash
-./gradlew ktlintCheck testDebugUnitTest   # estilo e testes; imagens das telas em app/build/screenshots
-./gradlew :app:assemblePrevia              # versão de teste, que instala ao lado da normal
+./gradlew ktlintCheck testDebugUnitTest   # style and tests; screenshots in app/build/screenshots
+./gradlew :app:assemblePrevia              # optimized build, the one published in releases
 ```
 
-Para testar no celular sem compilar, baixe o APK em *Releases* › **Versão de teste**.
+## Documentation
 
-## Documentação
+- [Family decisions](docs/adr/family/README.md) and [decisions for this app](docs/adr/app/README.md)
+- [CONTRIBUTING.md](CONTRIBUTING.md): workflow, commits, new screens, and shared base
+- [project-status.md](project-status.md): status and open items
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version
+- [docs/apk-signing.md](docs/apk-signing.md): signing key and publishing
 
-- [Decisões da família](docs/adr/familia/README.md) e [decisões deste app](docs/adr/app/README.md)
-- [CONTRIBUTING.md](CONTRIBUTING.md): fluxo, commits, telas novas e base comum
-- [situacao-projeto.md](situacao-projeto.md): situação e pendências
-- [CHANGELOG.md](CHANGELOG.md): o que mudou em cada versão
-- [docs/assinatura-apk.md](docs/assinatura-apk.md): chave de assinatura e publicação
+## Authorship
 
-## Autoria
-
-Luan Nesi, com o Claude (Anthropic) como coautor.
+Luan Nesi, with Claude (Anthropic) as co-author.

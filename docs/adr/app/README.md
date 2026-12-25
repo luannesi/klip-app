@@ -1,10 +1,10 @@
-# Decisões do Klip
+# Klip decisions
 
-Só deste app. As que valem para todos estão em [docs/adr/familia](../familia/README.md).
+For this app only. Decisions that apply to every app are in [docs/adr/family](../family/README.md).
 
-| Nº | Decisão | Situação |
+| No. | Decision | Status |
 |---|---|---|
-| 0001 | [Coletar por Compartilhar, sem Acessibilidade](0001-coletar-por-compartilhar.md) | Aceito |
-| 0002 | [Um repositório Git privado como destino](0002-repositorio-git-privado.md) | Aceito |
-| 0003 | [Migrar de Java para Kotlin sem perder dados](0003-migracao-para-kotlin.md) | Aceito |
-| 0004 | [Título dos links e texto dos prints](0004-titulo-e-texto-dos-prints.md) | Aceito |
+| 0001 | [Capture through Share, without Accessibility](0001-capture-via-share.md) | Accepted |
+| 0002 | [A private Git repository as the destination](0002-private-git-repository.md) | Accepted |
+| 0003 | [Migrate from Java to Kotlin without losing data](0003-migration-to-kotlin.md) | Accepted |
+| 0004 | [Link titles and screenshot text](0004-titles-and-screenshot-text.md) | Accepted |

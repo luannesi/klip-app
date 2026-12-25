@@ -4,7 +4,7 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Caminhos das coletas no repositório, pelo guia de nomenclatura (docs/adr/familia/0012):
+ * Caminhos das coletas no repositório, pelo guia de nomenclatura (docs/adr/family/0012):
  * `coletas/2026-12-23/2026-12-23_KLIP_youtube-091011-ab12cd34.md`. O nome não leva versão: o histórico fica no Git.
  * O número final identifica a coleta entre aparelhos.
  */
