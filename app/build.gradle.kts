@@ -20,8 +20,8 @@ android {
         applicationId = "br.luan.coletas"
         minSdk = 30
         targetSdk = 36
-        versionCode = 22
-        versionName = "3.4.1"
+        versionCode = 23
+        versionName = "3.4.2"
         // O reconhecedor de texto traz código nativo: só o dos celulares, para o app não crescer à toa.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -52,7 +52,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
-        // Igual à publicada, mas instala ao lado dela, com nome e chave de teste (docs/adr/familia/0008).
+        // Igual à publicada, mas instala ao lado dela, com identificador e chave de teste (docs/adr/familia/0008).
         create("previa") {
             initWith(getByName("release"))
             applicationIdSuffix = ".teste"
